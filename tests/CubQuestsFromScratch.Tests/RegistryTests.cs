@@ -71,6 +71,36 @@ public class RegistryTests
     }
 
     [Fact]
+    public void Registry_AllowedListsMatchHtmlExceptCloseInOption()
+    {
+        var html = File.ReadAllText(RepoPaths.DesktopHtml);
+        var start = html.IndexOf("const REGISTRY_XML=`", System.StringComparison.Ordinal) + "const REGISTRY_XML=`".Length;
+        var end = html.IndexOf("</registry>`", start, System.StringComparison.Ordinal);
+        var htmlXml = html[start..end];
+        var registry = Load();
+
+        var htmlAllowed = System.Text.RegularExpressions.Regex
+            .Matches(htmlXml, "<tag name=\"([^\"]+)\"[\\s\\S]*?</tag>")
+            .ToDictionary(
+                m => m.Groups[1].Value,
+                m => System.Text.RegularExpressions.Regex.Match(m.Value, "<allowed>([^<]*)</allowed>")
+                    .Groups[1].Value
+                    .Split((char[]?)null, System.StringSplitOptions.RemoveEmptyEntries)
+                    .ToHashSet());
+
+        foreach (var (tag, allowed) in htmlAllowed)
+        {
+            var expected = allowed.ToHashSet();
+            if (tag == "option")
+            {
+                expected.Add("close");
+            }
+
+            Assert.Equal(expected.OrderBy(x => x), registry.Find(tag)!.Allowed.OrderBy(x => x));
+        }
+    }
+
+    [Fact]
     public void Registry_OptionHasNoEndAndAllowsClose()
     {
         var registry = Load();

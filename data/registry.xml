@@ -37,7 +37,7 @@
     <attribute key="auto" ru="Переход (авто)" type="step"/>
     <attribute key="check" ru="Период проверки, с" type="decimal" placeholder="0.5"/>
     <attribute key="start" ru="Задержка старта, с" type="decimal"/>
-    <allowed>kill death collect remove place breakblock craft mount consume pet speak complete existmobs click window useteleporter look walk jump journal notify reward spawn clearmobs spawnmobs start attention teleport close</allowed>
+    <allowed>kill death collect remove place breakblock craft mount consume pet speak complete existmobs click window useteleporter look walk jump journal notify reward spawn clearmobs spawnmobs start attention teleport delay close</allowed>
   </tag>
   <tag name="close" ru="Закрыть диалог" category="act" family="node" kind="s">
     <description>Мгновенно закрывает диалоговое окно. Ставется в опцию вместе с start/teleport и т.п.</description>

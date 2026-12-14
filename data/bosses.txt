@@ -1,0 +1,9 @@
+# Боссы: заспавнится гарантированно только 1 (HTML const BOSSES).
+GiantSpider
+DragonLord
+Ashkore
+Hydra
+Mati
+Shiva
+IceDragon
+DarkBoss
