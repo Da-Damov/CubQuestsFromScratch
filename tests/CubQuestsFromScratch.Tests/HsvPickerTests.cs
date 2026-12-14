@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
@@ -89,7 +90,9 @@ public class HsvPickerTests
     public void Picker_PresetsRender()
     {
         var picker = new HsvPicker();
-        Assert.Equal(HsvPicker.Presets.Length, HsvPicker.Presets.Length);
+        var presetsPanel = Assert.IsType<StackPanel>(Assert.Single(picker.Children.OfType<StackPanel>()));
+        Assert.Equal(HsvPicker.Presets.Length, presetsPanel.Children.Count);
+
         var host = new StackPanel();
         host.Children.Add(picker);
         var frame = HeadlessRender.Capture(host, 200, 200, "03-picker");
