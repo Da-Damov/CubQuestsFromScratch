@@ -37,6 +37,10 @@
   подключается переменными окружения:
   `ANDROID_HOME=$HOME/android-sdk ANDROID_SDK_ROOT=$HOME/android-sdk`.
   В репозиторий путь к SDK не прописывается.
+- Проверено скиллом 01: `platform-37.0_r02.zip` (sha1
+  `ed8ebf7f8822a4de5686d427f237d2fa30ff7410`) распакован в
+  `$HOME/android-sdk/platforms/android-37.0`, после чего `dotnet build
+  CubQuestsFromScratch.slnx` проходит: 0 ошибок, 0 предупреждений.
 
 ## 4. Данные и справочники
 
@@ -78,7 +82,9 @@ tests/               каталог тестов (проект появится 
 ## 8. Команды
 
 ```bash
-dotnet build CubQuestsFromScratch.slnx          # вся solution
+# без полного Android SDK (нет platforms/android-37.0) — см. §3:
+ANDROID_HOME=$HOME/android-sdk ANDROID_SDK_ROOT=$HOME/android-sdk \
+  dotnet build CubQuestsFromScratch.slnx        # вся solution
 dotnet build src/CubQuestsFromScratch.Desktop   # только ПК
 ./scripts/build-all.sh                          # publish win/linux/android
 ./scripts/push-slop.sh "<сообщение>"            # коммит + push в slop
