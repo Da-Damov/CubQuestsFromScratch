@@ -7,6 +7,8 @@
   
   <ItemGroup>
     <AvaloniaResource Include="Assets\**" />
+    <!-- Данные реестра/словарей рядом с приложением (DataPaths ищет data/registry.xml) -->
+    <Content Include="..\..\data\**" Link="data\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

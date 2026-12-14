@@ -27,7 +27,8 @@ public static class RepoPaths
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null)
         {
-            if (File.Exists(Path.Combine(dir.FullName, "data", "registry.xml")))
+            if (File.Exists(Path.Combine(dir.FullName, "data", "registry.xml")) &&
+                Directory.Exists(Path.Combine(dir.FullName, "reference")))
             {
                 return dir.FullName;
             }
