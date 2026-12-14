@@ -1,4 +1,4 @@
-<Project>
+﻿<Project>
     <!-- https://learn.microsoft.com/en-us/nuget/consume-packages/central-package-management -->
     <PropertyGroup>
         <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
@@ -15,13 +15,18 @@
         <PackageVersion Include="Avalonia.Android" Version="12.2.0" />
         <PackageVersion Include="AvaloniaUI.DiagnosticsSupport" Version="2.2.3" />
 
+        <!-- Headless-рендер для визуальных тестов UI -->
+        <PackageVersion Include="Avalonia.Headless" Version="12.2.0" />
+        <PackageVersion Include="Avalonia.Headless.XUnit" Version="12.2.0" />
+        <PackageVersion Include="Avalonia.Skia" Version="12.2.0" />
+
         <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
 
         <PackageVersion Include="Xamarin.AndroidX.Core.SplashScreen" Version="1.2.0.2" />
 
         <!-- Тесты: версии по факту из локального кэша NuGet (см. docs/PROJECT_LAYOUT.md) -->
         <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.11.2" />
-        <PackageVersion Include="xunit" Version="2.9.2" />
-        <PackageVersion Include="xunit.runner.visualstudio" Version="2.8.2" />
+        <PackageVersion Include="xunit.v3" Version="3.2.2" />
+        <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.5" />
     </ItemGroup>
 </Project>
