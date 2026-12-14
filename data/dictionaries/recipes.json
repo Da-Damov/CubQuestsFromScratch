@@ -1,0 +1,10 @@
+{
+  "title": "Рецепты",
+  "notes": [ { "placement":"top", "level":"info", "text":"Список рецептов" } ],
+  "columns": [ "ru", "name", "table" ],
+  "rows": [
+    { "ru":"Рецепт верстака 1", "name":"WoodenStaff", "table":"Table" },
+    { "ru":"Рецепт печи 1", "name":"IronSword", "table":"Furnace" },
+    { "ru":"Рецепт котла 1", "name":"HealingPotion", "table":"Cauldron" }
+  ]
+}

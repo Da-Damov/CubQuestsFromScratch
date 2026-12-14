@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<quest npc="Warrior" title="Маленькая Проблемка">
+  <complete quest="Основной Квест" step="go_to_warrior_step"/>
+
+  <step id="#start">
+    <desc>Привет, Наездник Дракона. Полагаю, тебя послал Волшебник. Чтож, у меня есть для тебя небольшое заданьеце</desc>
+    <option to="small_problem_step" text="?">
+      <journal/>
+    </option>
+  </step>
+
+  <step id="small_problem_step">
+    <desc>Говорят, на дне земных провалов растут самые вкусные яблочки. Но там сидит огромный паук — [FF0000]Арагог[-]. Я даже мелких паучков страшусь! Поможешь?</desc>
+    <rewards type="Display">
+      <reward exp="500"/>
+      <reward item="Gold Coin" count="30"/>
+    </rewards>
+    <option to="before_aragog_step" text="Да"/>
+  </step>
+
+  <step id="before_aragog_step">
+    <desc></desc>
+    <label>
+      [FF0000]А-А-А-А! ОН УЖЕ ЗДЕСЬ![-]
+      Кто не спрятался — я не виноват!
+    </label>
+    <option to="battle_aragog_step" text="!!!"/>
+  </step>
+
+  <step id="battle_aragog_step">
+    <fade start="3" delay="1.5" reverse="1">
+      <color name="white"/>
+    </fade>
+    <info>
+      <label>
+        Убей [FF0000]Арагога[-]
+      </label>
+      <kill enemy="GiantSpider" count="1"/>
+    </info>
+    <label location="HUD">
+      <persist/>
+      <lerp loop="false" reverse="false" speed="2" start="0" wait="0">
+        <from>
+          <scale x="50" y="50"/>
+          <position x="-1300" y="0"/>
+          <rotation angle="0"/>
+        </from>
+        <to>
+          <scale x="50" y="50"/>
+          <position x="1300" y="0"/>
+          <rotation angle="0"/>
+        </to>
+      </lerp>
+      [FF0000]АРАГОГ УЖЕ ЗДЕСЬ![-]
+    </label>
+    <option auto="#close">
+      <clearmobs/>
+      <spawnmobs value="false"/>
+      <spawn mob="GiantSpider" distance="3"/>
+    </option>
+    <option auto="after_battle_aragog_step">
+      <kill enemy="GiantSpider" count="1"/>
+      <spawn mob="Warrior" distance="5"/>
+    </option>
+    <option auto="battle_aragog_step" start="3">
+      <delay sec="3"/>
+      <existmobs name="GiantSpider">
+        <inverse/>
+      </existmobs>
+    </option>
+  </step>
+
+  <step id="after_battle_aragog_step">
+    <desc>Да ты мне жизнь спас! Держи, ты заслужил</desc>
+    <rewards type="Award">
+      <reward exp="500"/>
+      <reward item="Gold Coin" count="30"/>
+    </rewards>
+    <option to="after_aragog_step" text="Ок">
+      <reward exp="500"/>
+      <reward item="Gold Coin" count="30"/>
+    </option>
+    <info>
+      <label>
+        Скажи Аарону, что ты убил Арагога
+      </label>
+    </info>
+  </step>
+
+  <step id="after_aragog_step">
+    <desc>Пока, и ещё раз спасибо за помощь</desc>
+    <option to="#close" text="Ок">
+      <spawnmobs value="true"/>
+      <attention/>
+    </option>
+    <info>
+      <label>
+        Иди к Волшебнику и проверь, есть ли у него задания
+      </label>
+    </info>
+  </step>
+
+  <step id="#end"/>
+</quest>

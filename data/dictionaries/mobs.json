@@ -1,0 +1,10 @@
+{
+  "title": "Мобы",
+  "notes": [ { "placement":"top", "level":"info", "text":"Список мобов в игре" } ],
+  "columns": [ "id", "ru", "name" ],
+  "rows": [
+    { "id":"1", "ru":"Свинья", "name":"Pig" },
+    { "id":"2", "ru":"Козел", "name":"Goat" },
+    { "id":"3", "ru":"Дракон", "name":"Dragon" }
+  ]
+}

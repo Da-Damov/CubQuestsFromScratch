@@ -1,11 +1,5 @@
-﻿<Solution>
-  <Project Path="CubQuestsFromScratch.Android/CubQuestsFromScratch.Android.csproj">
-    <Deploy />
-  </Project>
-  <Project Path="CubQuestsFromScratch.Browser/CubQuestsFromScratch.Browser.csproj" />
-  <Project Path="CubQuestsFromScratch.Desktop/CubQuestsFromScratch.Desktop.csproj" />
-  <Project Path="CubQuestsFromScratch.iOS/CubQuestsFromScratch.iOS.csproj">
-    <Deploy />
-  </Project>
-  <Project Path="CubQuestsFromScratch/CubQuestsFromScratch.csproj" />
+<Solution>
+  <Project Path="src/CubQuestsFromScratch/CubQuestsFromScratch.csproj" />
+  <Project Path="src/CubQuestsFromScratch.Desktop/CubQuestsFromScratch.Desktop.csproj" />
+  <Project Path="src/CubQuestsFromScratch.Android/CubQuestsFromScratch.Android.csproj" />
 </Solution>

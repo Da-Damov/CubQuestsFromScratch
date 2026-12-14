@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<quest npc="Wizard" title="Основной Квест">
+
+  <step id="#start">
+    <intro>Привет, [FFAA00]как дела[-]?</intro>
+    <desc>[FFAA00]Рад[-] тебя снова видеть! Как дела?</desc>
+    <option to="bad_mood_step" text="[FF0000]Плохо[-]"/>
+    <option to="good_mood_step" text="[00FF00]Норм[-]">
+      <journal/>
+    </option>
+  </step>
+
+  <step id="good_mood_step">
+    <intro>Это хорошо, что хорошо.
+У меня есть одно плёвое заданьеце для тебя. Готов ли он выполнить?</intro>
+    <desc>Снова ты?
+Моё предложение всё ещё актуально. Готов приступить?</desc>
+    <option to="spider_hunt_step" text="Да">
+      <journal/>
+    </option>
+    <option to="#start" text="Назад"/>
+  </step>
+
+  <step id="spider_hunt_step">
+    <desc>Хорошо. Попробуй убить парочку пауков для разминки. Также принеси мне яблочко, а то я уж больно проголодался</desc>
+    <item name="Apple" count="1"/>
+    <option to="#close" text="Ок"/>
+    <rewards type="Display">
+      <reward exp="300"/>
+      <row>
+        <reward item="Axe" count="5"/>
+        <reward recipe="Sunshard Paula" type="Table"/>
+      </row>
+    </rewards>
+    <label location="HUD">
+      <persist/>
+      <position x="-200" y="-300"/>
+      <scale x="24" y="24"/>
+      [FFAA00]Цель:[-] 2 паука и яблоко
+    </label>
+    <info>
+      <kill enemy="Spider" count="2"/>
+      <collect item="Apple" count="1"/>
+      <label>
+        Яблоко: 
+      </label>
+      <item name="Apple" count="1"/>
+    </info>
+    <option auto="after_hunt_step" check="0.5">
+      <kill enemy="Spider" count="2"/>
+      <collect item="Apple" count="1"/>
+      <notify>
+        [00FF00]Задание выполнено![-]
+        Вернись к Волшебнику!
+      </notify>
+    </option>
+  </step>
+
+  <step id="after_hunt_step">
+    <desc>Отлично! Ты справился</desc>
+    <option to="spider_hunt_step" text="Уйти"/>
+    <option to="go_to_warrior_step" text="Ок">
+      <remove item="Apple" count="1"/>
+      <reward exp="300"/>
+      <reward item="Axe" count="5"/>
+      <reward recipe="Sunshard Paula" type="Table"/>
+    </option>
+    <info>
+      <label>
+        Вернись к Волшебнику и скажи, что ты убил всех пауков
+      </label>
+    </info>
+  </step>
+
+  <step id="go_to_warrior_step">
+    <desc>На этом пока что всё. Сходи к Аарону, может быть, у него есть что-то для тебя</desc>
+    <option to="#close" text="Ок"/>
+    <info>
+      <label>
+        Выполни поручение от Аарона
+      </label>
+    </info>
+    <option auto="return_from_warrior_step">
+      <complete quest="Маленькая Проблемка" step="after_aragog_step"/>
+    </option>
+  </step>
+
+  <step id="return_from_warrior_step">
+    <desc>Аарон сказал, ты отлично справился! Держи награду, Наездник Дракона.</desc>
+    <option to="#end" text="Спасибо">
+      <reward exp="200"/>
+    </option>
+  </step>
+
+  <step id="#end">
+    <desc>Прощай, Наездник Дракона! Рад был повидаться</desc>
+    <option to="#close" text="Пока"/>
+  </step>
+
+  <step id="bad_mood_step">
+    <intro>Очень жаль! Крепись там</intro>
+    <desc>Понимаю, что тебе сейчас не хорошо, крепись там!</desc>
+    <option to="brew_health_potion_step" text=":(">
+      <journal/>
+    </option>
+    <option to="#start" text="Назад"/>
+  </step>
+
+  <step id="brew_health_potion_step">
+    <desc>Могу предложить тебе сварить Зелье Здоровья. Это должно помочь поднять тебе настроение.</desc>
+    <label>
+      Вот рецепт:
+    </label>
+    <recipe name="Health Potion" type="Cauldron"/>
+    <row>
+      <label>
+        Скрафти Котел
+      </label>
+      <item name="Cauldron" count="0"/>
+      <label>
+        и помести:
+      </label>
+    </row>
+    <row>
+      <item name="Lilia Flower" count="1"/>
+      <item name="water" count="1"/>
+      <item name="Energy" count="1"/>
+    </row>
+    <info>
+      <label>
+        Свари Зелье Здоровья по рецепту. После приготовления подойди к Волшебнику!
+      </label>
+    </info>
+    <option auto="drink_potion_step">
+      <collect item="Health Potion" count="1"/>
+    </option>
+  </step>
+
+  <consumestep id="drink_potion_step">
+    <intro>Теперь выпей это Зелье! Тебе сразу же полегчает</intro>
+    <desc>Давай пей. Чего ты ждёшь?</desc>
+    <finish>Вот видишь. Я прямо вижу, как ты стал здоровее выглядеть!</finish>
+    <consume target="Player" item="Health Potion" count="1"/>
+    <rewards>
+      <reward exp="50"/>
+    </rewards>
+    <option to="#end_dark_side" text="Ок"/>
+  </consumestep>
+
+  <step id="#end_dark_side">
+    <desc>Пока, Наездник Дракона. Был рад повидаться!</desc>
+    <option to="#close" text=". . ."/>
+  </step>
+</quest>

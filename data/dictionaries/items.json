@@ -1,0 +1,10 @@
+{
+  "title": "Предметы",
+  "notes": [ { "placement":"top", "level":"info", "text":"Основной словарь предметов" } ],
+  "columns": [ "ru", "name" ],
+  "rows": [
+    { "ru":"Зелье силы", "name":"potion_strength" },
+    { "ru":"Мана потion", "name":"potion_mana" },
+    { "ru":"Зелье скорости", "name":"potion_speed" }
+  ]
+}

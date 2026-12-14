@@ -1,0 +1,9 @@
+{
+  "title": "Питомцы",
+  "notes": [ { "placement":"top", "level":"info", "text":"Список питомцев" } ],
+  "columns": [ "ru", "name" ],
+  "rows": [
+    { "ru":"Мечта", "name":"Mech" },
+    { "ru":"Мати", "name":"Mati" }
+  ]
+}

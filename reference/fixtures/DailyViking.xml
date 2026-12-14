@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<quest npc="Viking" title="Ежедневный квест: Тренировка">
+  <daily/>
+
+  <step id="#start">
+    <desc>Хочешь стать сильнее, Наездник? Возвращайся каждый день — задания будут всё сложнее!</desc>
+    <option auto="dragon_lord_battle_step">
+      <complete count="10"/>
+      <journal/>
+    </option>
+    <option auto="normal_battle_step">
+      <complete count="6"/>
+      <journal/>
+    </option>
+    <option auto="training_step">
+      <journal/>
+    </option>
+  </step>
+
+  <killstep id="training_step">
+    <intro>Для разминки убей 3 пауков!</intro>
+    <desc>Пауки ещё живы.</desc>
+    <finish>Молодец! Приходи завтра.</finish>
+    <kill enemy="Spider" count="3"/>
+    <rewards>
+      <reward exp="50"/>
+    </rewards>
+    <option to="#end" text="Ок"/>
+  </killstep>
+
+  <killstep id="normal_battle_step">
+    <intro>Ты окреп! Теперь одолей 3 Страйкеров.</intro>
+    <desc>Страйкеры ждут.</desc>
+    <finish>Вот это сила! До завтра.</finish>
+    <kill enemy="Striker" count="3"/>
+    <rewards>
+      <reward exp="150"/>
+    </rewards>
+    <option to="#end" text="Ок"/>
+  </killstep>
+
+  <killstep id="dragon_lord_battle_step">
+    <intro>Ты готов к главному: сразись с [FF0000]Повелителем Драконов[-]!</intro>
+    <desc>Тиран ещё жив.</desc>
+    <finish>Невероятно! Ты легенда, Наездник Дракона.</finish>
+    <kill enemy="DragonLord" count="1"/>
+    <rewards>
+      <reward exp="500"/>
+      <reward item="Gold Coin" count="10"/>
+    </rewards>
+    <option to="#end" text="Ок"/>
+  </killstep>
+
+  <step id="#end">
+    <desc>Отдыхай. Завтра будет новое испытание!</desc>
+    <option to="#close" text="До завтра"/>
+  </step>
+</quest>
