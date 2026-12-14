@@ -48,7 +48,7 @@ public class BlockContainer : BlockBase
             CornerRadius = new CornerRadius(7),
             Padding = new Thickness(11, 7, 11, 7),
             Margin = new Thickness(2, 10, 2, 10),
-            BorderBrush = ThemeBrush("Dim", Color.Parse("#8E9AB4")),
+            BorderBrush = ThemeBrush("dim"),
             Child = new TextBlock
             {
                 Text = EmptyText,
@@ -56,7 +56,7 @@ public class BlockContainer : BlockBase
                 FontWeight = FontWeight.SemiBold,
                 Opacity = 0.9,
                 TextWrapping = TextWrapping.Wrap,
-                Foreground = ThemeBrush("Tx", Color.Parse("#EAF0FA")),
+                Foreground = ThemeBrush("tx"),
             },
         };
 

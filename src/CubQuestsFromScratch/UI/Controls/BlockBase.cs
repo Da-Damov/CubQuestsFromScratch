@@ -30,7 +30,7 @@ public abstract class BlockBase : Panel
     private bool _isSystem;
     private BlockGeometryOptions _options = new();
     private double _baseFontSize = 13;
-    private Color _ink = Colors.White;
+    private Color _ink = Themes.TokenColor("tx");
     private string _summary = "";
     private string _body = "";
 
@@ -342,11 +342,11 @@ public abstract class BlockBase : Panel
     /// <summary>Позиция оверлея кнопок: у простого блока top=-4 right=0, у контейнера 6/8.</summary>
     protected void SetControlsMargin(Thickness margin) => _controls.Margin = margin;
 
-    /// <summary>Кисть из темы с запасным цветом (без хардкода в контролах).</summary>
-    protected IBrush ThemeBrush(string key, Color fallback) =>
-        this.TryFindResource(key, out var value) && value is IBrush brush
+    /// <summary>Кисть из темы (ключ токена: dim, tx, acc, line, sf3); без хардкода в контролах.</summary>
+    protected IBrush ThemeBrush(string cssVar) =>
+        this.TryFindResource(key: Themes.KeyOf(cssVar), out var value) && value is IBrush brush
             ? brush
-            : new SolidColorBrush(fallback);
+            : new SolidColorBrush(Themes.TokenColor(cssVar));
 
     protected T? ThemeResource<T>(string key) where T : class =>
         this.TryFindResource(key, out var value) ? value as T : null;

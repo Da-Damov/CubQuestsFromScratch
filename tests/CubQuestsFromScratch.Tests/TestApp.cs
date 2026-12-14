@@ -3,8 +3,10 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Themes.Fluent2;
 using CubQuestsFromScratch.UI;
+using Xunit;
 
 [assembly: AvaloniaTestApplication(typeof(CubQuestsFromScratch.Tests.TestAppBuilder))]
+[assembly: CollectionBehavior(DisableTestParallelization = true)]
 
 namespace CubQuestsFromScratch.Tests;
 
