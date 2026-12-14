@@ -16,6 +16,7 @@ public sealed class Workspace
     public string Qid { get; set; } = "";
     public string Theme { get; set; } = "dark";
 
+    [JsonIgnore]
     public Project? ActiveProject =>
         Projects.FirstOrDefault(p => p.Id == Pid) ?? Projects.FirstOrDefault();
 }

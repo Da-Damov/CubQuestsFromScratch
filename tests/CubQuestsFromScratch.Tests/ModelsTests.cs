@@ -120,6 +120,11 @@ public class ModelsTests
         var json = ProjectJson.Serialize(workspace);
 
         Assert.Contains("Кампания Волшебника", json, System.StringComparison.Ordinal);
+        Assert.DoesNotContain("activeProject", json, System.StringComparison.Ordinal);
+        using var doc = JsonDocument.Parse(json);
+        Assert.Equal(
+            new[] { "projects", "pid", "qid", "theme" },
+            doc.RootElement.EnumerateObject().Select(p => p.Name).ToArray());
         Assert.DoesNotContain("\\u", json, System.StringComparison.Ordinal);
         Assert.DoesNotContain("\n", json[..20], System.StringComparison.Ordinal);
     }

@@ -502,7 +502,11 @@ public sealed class QuestValidator
             }
 
             var mobs = _dictionaries.Get("mobs");
-            var known = mobs is not null && mobs.Rows.Any(r => r.Id == (int)data.Value);
+            var known = mobs is not null &&
+                        data.Value >= 0 &&
+                        data.Value <= int.MaxValue &&
+                        data.Value == Math.Floor(data.Value) &&
+                        mobs.Rows.Any(r => r.Id == (int)data.Value);
             if (!known)
             {
                 add(ValidationIssue.Warn,
