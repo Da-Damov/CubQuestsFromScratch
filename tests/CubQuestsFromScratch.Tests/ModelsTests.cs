@@ -114,6 +114,17 @@ public class ModelsTests
     }
 
     [Fact]
+    public void Serialize_IsCompactAndKeepsCyrillicLiteral()
+    {
+        var workspace = DemoProject.Create();
+        var json = ProjectJson.Serialize(workspace);
+
+        Assert.Contains("Кампания Волшебника", json, System.StringComparison.Ordinal);
+        Assert.DoesNotContain("\\u", json, System.StringComparison.Ordinal);
+        Assert.DoesNotContain("\n", json[..20], System.StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Deserialize_ToleratesMissingFieldsAndNumericAttrs()
     {
         const string json = """
