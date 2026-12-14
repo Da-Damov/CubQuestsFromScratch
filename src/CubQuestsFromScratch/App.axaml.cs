@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using CubQuestsFromScratch.UI;
 using CubQuestsFromScratch.ViewModels;
 using CubQuestsFromScratch.Views;
 
@@ -11,6 +12,7 @@ public partial class App : Application
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load(this);
+        Themes.Apply(this);
 #if DEBUG
         this.AttachDeveloperTools();
 #endif
