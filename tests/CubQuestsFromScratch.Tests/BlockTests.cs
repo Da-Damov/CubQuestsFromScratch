@@ -88,7 +88,7 @@ public class BlockTests
         Add(B("option", A(("auto", ""), ("check", "0.5"))));
         Add(B("kill", A(("enemy", "Spider"), ("count", "3"))));
         Add(B("spawn", A(("mob", "Spider"), ("distance", "5"))));
-        Add(B("intro", text: "Привет, герой!"));
+        Add(B("intro", text: "Привет, [FF0000]герой[-]!"));
         Add(B("intro", text: "Текст с детьми", kids: new[] { B("label", text: "Крупный текст") }));
         Add(B("info", kids: new[] { B("desc", text: "Запись в журнал") }));
         Add(B("rewards", A(("type", "Display")), kids: new[] { B("reward", A(("mode", "exp"), ("exp", "100"))) }));

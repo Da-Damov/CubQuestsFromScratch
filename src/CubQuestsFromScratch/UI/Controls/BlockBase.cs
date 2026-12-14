@@ -31,6 +31,8 @@ public abstract class BlockBase : Panel
     private BlockGeometryOptions _options = new();
     private double _baseFontSize = 13;
     private Color _ink = Colors.White;
+    private string _summary = "";
+    private string _body = "";
 
     protected BlockBase(bool container)
     {
@@ -163,10 +165,11 @@ public abstract class BlockBase : Panel
 
     public string Summary
     {
-        get => _summaryText.Text ?? "";
+        get => _summary;
         set
         {
-            _summaryText.Text = value;
+            _summary = value;
+            ColoredText.Apply(_summaryText, value);
             _summaryText.IsVisible = !string.IsNullOrEmpty(value);
         }
     }
@@ -310,15 +313,16 @@ public abstract class BlockBase : Panel
 
     public string BodyText
     {
-        get => _bodyText?.Text ?? "";
+        get => _body;
         set
         {
+            _body = value;
             if (_bodyText is null)
             {
                 return;
             }
 
-            _bodyText.Text = value;
+            ColoredText.Apply(_bodyText, value);
             _bodyText.IsVisible = !string.IsNullOrEmpty(value);
         }
     }
