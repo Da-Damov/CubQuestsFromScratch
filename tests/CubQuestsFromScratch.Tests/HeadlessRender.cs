@@ -14,7 +14,7 @@ namespace CubQuestsFromScratch.Tests;
 /// <summary>Headless-рендер контрола в кадр и чтение пикселей (визуальные проверки скилла 03).</summary>
 public static class HeadlessRender
 {
-    public static WriteableBitmap Capture(Control content, int width, int height)
+    public static WriteableBitmap Capture(Control content, int width, int height, string? name = null)
     {
         var window = new Window
         {
@@ -32,7 +32,7 @@ public static class HeadlessRender
         var frame = window.CaptureRenderedFrame()
             ?? throw new InvalidOperationException("Headless-кадр не получен");
 
-        MaybeSave(frame, content.GetType().Name);
+        MaybeSave(frame, name ?? content.GetType().Name);
         window.Close();
         return frame;
     }
