@@ -10,7 +10,7 @@ namespace CubQuestsFromScratch.UI.Controls;
 /// ↑ U+F062 arrow-up · ↓ U+F063 arrow-down · ⧉ U+F24D clone · ✕ U+F00D times
 /// ✎ U+F040 pencil · ⤴ U+F047 arrows · ＋ U+F067 plus · ⇩ U+F019 download
 /// ↵ U+F149 level-down · ✓ U+F00C check · 📁 U+F07B folder · ⚠ U+F071 warning
-/// (svg file/hex в HTML) U+F15B file · U+F1B2 cube.
+/// (svg file/hex в HTML) U+F15B file · U+F0B1 hexagon · U+F1B2 cube.
 /// </summary>
 public static class Icons
 {
@@ -67,7 +67,7 @@ public static class Icons
         [Kind.FolderOpen] = "\uF07C",
         [Kind.File] = "\uF15B",
         [Kind.Warning] = "\uF071",
-        [Kind.Hexagon] = "\uF1B2",
+        [Kind.Hexagon] = "\uF0B1",
         [Kind.Copy] = "\uF0C5",
         [Kind.Exchange] = "\uF0EC",
         [Kind.Search] = "\uF002",
