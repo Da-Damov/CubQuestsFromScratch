@@ -2,4 +2,5 @@
   <Project Path="src/CubQuestsFromScratch/CubQuestsFromScratch.csproj" />
   <Project Path="src/CubQuestsFromScratch.Desktop/CubQuestsFromScratch.Desktop.csproj" />
   <Project Path="src/CubQuestsFromScratch.Android/CubQuestsFromScratch.Android.csproj" />
+  <Project Path="tests/CubQuestsFromScratch.Tests/CubQuestsFromScratch.Tests.csproj" />
 </Solution>
