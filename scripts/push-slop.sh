@@ -6,5 +6,9 @@ git add -A
 if git diff --cached --name-only | grep -qiE '\.(jks|keystore|pfx)$|secret'; then
   echo "секреты в индексе — отменено"; git reset -q; exit 1
 fi
-git commit -m "slop: $MSG"
+if ! git diff --cached --quiet; then
+  git commit -m "slop: $MSG"
+else
+  echo "нет изменений — только пуш"
+fi
 git push -u origin slop
