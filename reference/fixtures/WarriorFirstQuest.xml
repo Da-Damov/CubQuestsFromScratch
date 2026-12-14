@@ -38,19 +38,19 @@
       <kill enemy="GiantSpider" count="1"/>
     </info>
     <label location="HUD">
-      <persist/>
-      <lerp loop="false" reverse="false" speed="2" start="0" wait="0">
-        <from>
-          <scale x="50" y="50"/>
-          <position x="-1300" y="0"/>
-          <rotation angle="0"/>
-        </from>
-        <to>
-          <scale x="50" y="50"/>
-          <position x="1300" y="0"/>
-          <rotation angle="0"/>
-        </to>
-      </lerp>
+            <persist/>
+            <lerp loop="false" reverse="false" speed="2" start="0" wait="0">
+              <from>
+                <scale x="50" y="50"/>
+                <position x="-1300" y="0"/>
+                <rotation angle="0"/>
+              </from>
+              <to>
+                <scale x="50" y="50"/>
+                <position x="1300" y="0"/>
+                <rotation angle="0"/>
+              </to>
+            </lerp>
       [FF0000]АРАГОГ УЖЕ ЗДЕСЬ![-]
     </label>
     <option auto="#close">

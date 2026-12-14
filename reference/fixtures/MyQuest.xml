@@ -12,7 +12,7 @@
 
   <step id="good_mood_step">
     <intro>Это хорошо, что хорошо.
-У меня есть одно плёвое заданьеце для тебя. Готов ли он выполнить?</intro>
+У меня есть одно плёвое заданьеце для тебя. Готов ли его выполнить?</intro>
     <desc>Снова ты?
 Моё предложение всё ещё актуально. Готов приступить?</desc>
     <option to="spider_hunt_step" text="Да">
@@ -33,9 +33,9 @@
       </row>
     </rewards>
     <label location="HUD">
-      <persist/>
-      <position x="-200" y="-300"/>
-      <scale x="24" y="24"/>
+            <persist/>
+            <position x="-200" y="-300"/>
+            <scale x="24" y="24"/>
       [FFAA00]Цель:[-] 2 паука и яблоко
     </label>
     <info>
@@ -92,11 +92,6 @@
     </option>
   </step>
 
-  <step id="#end">
-    <desc>Прощай, Наездник Дракона! Рад был повидаться</desc>
-    <option to="#close" text="Пока"/>
-  </step>
-
   <step id="bad_mood_step">
     <intro>Очень жаль! Крепись там</intro>
     <desc>Понимаю, что тебе сейчас не хорошо, крепись там!</desc>
@@ -146,6 +141,11 @@
     </rewards>
     <option to="#end_dark_side" text="Ок"/>
   </consumestep>
+
+  <step id="#end">
+    <desc>Прощай, Наездник Дракона! Рад был повидаться</desc>
+    <option to="#close" text="Пока"/>
+  </step>
 
   <step id="#end_dark_side">
     <desc>Пока, Наездник Дракона. Был рад повидаться!</desc>
