@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Specialized;
 using Avalonia;
 using Avalonia.Controls;
@@ -21,6 +22,7 @@ public class BlockContainer : BlockBase
     private readonly Border _mouthBorder;
     private readonly StackPanel _mouth;
     private readonly Border _empty;
+    private readonly Border _dropBackdrop;
     private readonly Button _chevron;
     private bool _collapsed;
 
@@ -60,7 +62,18 @@ public class BlockContainer : BlockBase
             },
         };
 
+        _dropBackdrop = new Border
+        {
+            Background = new SolidColorBrush(WithAlpha(Themes.TokenColor("acc"), 0.12)),
+            BorderBrush = ThemeBrush("acc"),
+            BorderThickness = new Thickness(2),
+            CornerRadius = new CornerRadius(6),
+            IsVisible = false,
+            IsHitTestVisible = false,
+        };
+
         var mouthPanel = new Panel();
+        mouthPanel.Children.Add(_dropBackdrop);
         mouthPanel.Children.Add(_empty);
         mouthPanel.Children.Add(_mouth);
 
@@ -96,9 +109,19 @@ public class BlockContainer : BlockBase
 
     public bool IsCollapsed => _collapsed;
 
+    /// <summary>Подсветка «рта» как drop-inside (.mouth.drop-inside).</summary>
+    public bool DropInside { get; private set; }
+
+    public void SetDropInside(bool value)
+    {
+        DropInside = value;
+        _dropBackdrop.IsVisible = value && !_collapsed;
+    }
+
     public void ToggleCollapsed()
     {
         _collapsed = !_collapsed;
+        _dropBackdrop.IsVisible = DropInside && !_collapsed;
         SetContainerState(!_collapsed);
         _grid.RowDefinitions[1].Height = _collapsed ? new GridLength(0) : GridLength.Auto;
         _grid.RowDefinitions[2].Height = _collapsed ? new GridLength(0) : new GridLength(BlockGeometry.Foot);
@@ -140,4 +163,7 @@ public class BlockContainer : BlockBase
     {
         _empty.IsVisible = _mouth.Children.Count == 0;
     }
+
+    private static Color WithAlpha(Color color, double opacity) =>
+        Color.FromArgb((byte)Math.Round(255 * opacity), color.R, color.G, color.B);
 }

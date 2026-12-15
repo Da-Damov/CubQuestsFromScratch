@@ -1,5 +1,7 @@
+using System;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Media;
 using CubQuestsFromScratch.Core;
 
 namespace CubQuestsFromScratch.UI.Controls;
@@ -52,6 +54,20 @@ public class BlockSoft : BlockBase
 
     /// <summary>Дети мягкого блока (стопка, отступ слева 14).</summary>
     public StackPanel Kids => _kids;
+
+    /// <summary>Подсветка .kids как drop-inside.</summary>
+    public void SetDropInside(bool value)
+    {
+        if (value)
+        {
+            var c = Themes.TokenColor("acc");
+            _kids.Background = new SolidColorBrush(Color.FromArgb((byte)Math.Round(255 * 0.12), c.R, c.G, c.B));
+        }
+        else
+        {
+            _kids.Background = null;
+        }
+    }
 
     protected override void UpdatePadding()
     {

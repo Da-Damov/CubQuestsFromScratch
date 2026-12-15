@@ -6,6 +6,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using CubQuestsFromScratch.Core;
 using CubQuestsFromScratch.UI.Controls;
@@ -30,6 +31,7 @@ public class CanvasView : Panel
     private readonly Border _tail;
     private readonly Canvas _overlay;
     private readonly Border _marqueeBorder;
+    private readonly Border _dropLine;
 
     private readonly Dictionary<string, Control> _controlsById = new();
     private readonly Dictionary<Control, string> _idByControl = new();
@@ -41,10 +43,19 @@ public class CanvasView : Panel
     private Registry? _registry;
     private double _zoom = 1;
 
+    private ProjectNode? _quest;
+    private DragEngine? _drag;
+
     private string? _pressedBlockId;
     private Point _pressStart;
     private bool _pressedAdditive;
     private BlockBase? _hovered;
+
+    private bool _dragActive;
+    private Point _lastDragCanvas;
+    private Point _lastDragViewport;
+    private DispatcherTimer? _autoScrollTimer;
+    private readonly List<BlockBase> _draggingControls = new();
 
     public CanvasView()
     {
@@ -84,7 +95,16 @@ public class CanvasView : Panel
             IsHitTestVisible = false,
             IsVisible = false,
         };
+        _dropLine = new Border
+        {
+            Height = 3,
+            Background = Themes.TokenBrush("acc"),
+            CornerRadius = new CornerRadius(2),
+            IsHitTestVisible = false,
+            IsVisible = false,
+        };
         _overlay = new Canvas { IsHitTestVisible = false };
+        _overlay.Children.Add(_dropLine);
         _overlay.Children.Add(_marqueeBorder);
 
         var grid = new Grid();
@@ -103,6 +123,9 @@ public class CanvasView : Panel
 
     /// <summary>Выделение блоков холста.</summary>
     public Selection Selection { get; } = new();
+
+    /// <summary>Движок DnD (единый pointer-движок, SPEC §1.7).</summary>
+    public DragEngine Drag => _drag ??= new DragEngine(() => _quest, Registry);
 
     /// <summary>Реестр тегов (data/registry.xml).</summary>
     public Registry Registry
@@ -145,8 +168,10 @@ public class CanvasView : Panel
     /// <summary>Устанавливает квест; перерисовывает hat и список блоков.</summary>
     public void SetQuest(ProjectNode? quest)
     {
+        _quest = quest;
         RebuildHat(quest);
         SyncBlocks(quest is null ? Enumerable.Empty<QuestBlock>() : quest.Steps, _blockList);
+        ApplySelectionVisuals();
     }
 
     private void RebuildHat(ProjectNode? quest)
@@ -194,20 +219,22 @@ public class CanvasView : Panel
     /// Синхронизация списка блоков: управляемые блоки переиспользуются,
     /// новые/изменённые создаются, удалённые убираются из хоста.
     /// </summary>
-    private void SyncBlocks(IEnumerable<QuestBlock> list, Panel host)
+    private void SyncBlocks(IEnumerable<QuestBlock> source, Panel host)
     {
-        var current = new Dictionary<string, QuestBlock>();
+        var list = source as IList<QuestBlock> ?? source.ToList();
+        var current = new HashSet<string>();
         foreach (var block in list)
         {
-            current[block.Id] = block;
+            current.Add(block.Id);
         }
 
         for (var i = host.Children.Count - 1; i >= 0; i--)
         {
             var child = host.Children[i];
             var keep = _idByControl.TryGetValue(child, out var id)
-                && current.TryGetValue(id, out var fresh)
+                && current.Contains(id)
                 && _snapshots.TryGetValue(id, out var snapshot)
+                && list.First(b => b.Id == id) is { } fresh
                 && Equal(snapshot, fresh);
             if (keep)
             {
@@ -215,14 +242,10 @@ public class CanvasView : Panel
             }
 
             host.Children.RemoveAt(i);
-            if (_idByControl.Remove(child, out var mapped))
-            {
-                _controlsById.Remove(mapped);
-                _snapshots.Remove(mapped);
-            }
+            UnregisterTree(child);
         }
 
-        foreach (var block in current.Values)
+        foreach (var block in list)
         {
             if (_snapshots.TryGetValue(block.Id, out var snapshot) && Equal(snapshot, block))
             {
@@ -236,8 +259,42 @@ public class CanvasView : Panel
             }
         }
 
+        // Порядок контролов должен совпадать с порядком модели (для DnD/переноса).
+        var ordered = new List<Control>();
+        foreach (var block in list)
+        {
+            if (_controlsById.TryGetValue(block.Id, out var control))
+            {
+                ordered.Add(control);
+            }
+        }
+
+        for (var i = 0; i < ordered.Count; i++)
+        {
+            var child = ordered[i];
+            var index = -1;
+            for (var j = 0; j < host.Children.Count; j++)
+            {
+                if (ReferenceEquals(host.Children[j], child))
+                {
+                    index = j;
+                    break;
+                }
+            }
+
+            if (index < 0)
+            {
+                host.Children.Insert(i, child);
+            }
+            else if (index != i)
+            {
+                host.Children.RemoveAt(index);
+                host.Children.Insert(i, child);
+            }
+        }
+
         // Дети контейнеров и мягких блоков синхронизируются в их зонах.
-        foreach (var block in current.Values)
+        foreach (var block in list)
         {
             if (!_controlsById.TryGetValue(block.Id, out var control))
             {
@@ -253,6 +310,31 @@ public class CanvasView : Panel
                     SyncBlocks(block.Children, soft.Kids);
                     break;
             }
+        }
+    }
+
+    private void UnregisterTree(Control control)
+    {
+        if (_idByControl.Remove(control, out var id))
+        {
+            _controlsById.Remove(id);
+            _snapshots.Remove(id);
+        }
+
+        var host = control switch
+        {
+            BlockContainer container => (Panel)container.Body,
+            BlockSoft soft => soft.Kids,
+            _ => null,
+        };
+        if (host is null)
+        {
+            return;
+        }
+
+        foreach (var child in host.Children.ToList())
+        {
+            UnregisterTree(child);
         }
     }
 
@@ -286,6 +368,12 @@ public class CanvasView : Panel
             return;
         }
 
+        // На тач-экране пустое место не запускает рамку (там скролл/тап).
+        if (e.Pointer.Type == PointerType.Touch)
+        {
+            return;
+        }
+
         Selection.BeginMarquee(position, additive);
         e.Pointer.Capture(_canvasBorder);
         e.Handled = true;
@@ -306,6 +394,29 @@ public class CanvasView : Panel
             return;
         }
 
+        if (_dragActive)
+        {
+            _lastDragCanvas = position;
+            _lastDragViewport = e.GetPosition(_scroll);
+            UpdateDrag(position);
+            e.Handled = true;
+            return;
+        }
+
+        if (_pressedBlockId is not null && Distance(position, _pressStart) > 5)
+        {
+            StartDrag(_pressedBlockId);
+            if (_dragActive)
+            {
+                _lastDragCanvas = position;
+                _lastDragViewport = e.GetPosition(_scroll);
+                UpdateDrag(position);
+            }
+
+            e.Handled = true;
+            return;
+        }
+
         UpdateHover(e.Source as Visual);
     }
 
@@ -317,6 +428,16 @@ public class CanvasView : Panel
             UpdateMarqueeVisual();
             e.Pointer.Capture(null);
             e.Handled = true;
+            return;
+        }
+
+        if (_dragActive)
+        {
+            var outcome = Drag.Drop();
+            EndDrag();
+            e.Pointer.Capture(null);
+            e.Handled = true;
+            ApplyDropOutcome(outcome);
             return;
         }
 
@@ -333,6 +454,211 @@ public class CanvasView : Panel
             }
 
             e.Handled = true;
+        }
+    }
+
+    private void StartDrag(string id)
+    {
+        _pressedBlockId = null;
+        var steps = _quest?.Steps ?? new List<QuestBlock>();
+        DragContext context;
+        if (Selection.Contains(id) && Selection.Ids.Count > 1)
+        {
+            var uids = Selection.TopSelected(steps);
+            if (uids.Count == 0)
+            {
+                uids = new List<string> { id };
+            }
+
+            context = new DragContext { Kind = DragSourceKind.Multi, Uids = uids };
+        }
+        else
+        {
+            context = new DragContext { Kind = DragSourceKind.Block, Uid = id };
+        }
+
+        _dragActive = true;
+        _draggingControls.Clear();
+        var ids = context.Kind == DragSourceKind.Multi ? Selection.Ids : new[] { id };
+        foreach (var selectedId in ids)
+        {
+            if (_controlsById.TryGetValue(selectedId, out var control) && control is BlockBase block)
+            {
+                block.Opacity = 0.35;
+                _draggingControls.Add(block);
+            }
+        }
+
+        Drag.Start(context);
+        EnsureAutoScrollTimer();
+    }
+
+    private void UpdateDrag(Point canvasPosition)
+    {
+        if (!_dragActive || _quest is null)
+        {
+            return;
+        }
+
+        Drag.Update(BuildLayout(), canvasPosition.X, canvasPosition.Y);
+        ApplyDropVisuals();
+    }
+
+    private void ApplyDropOutcome(DropOutcome outcome)
+    {
+        if (_quest is null)
+        {
+            return;
+        }
+
+        if (outcome.Moved)
+        {
+            SetQuest(_quest);
+            if (outcome.SelectedIds.Count > 0)
+            {
+                Selection.SetMany(outcome.SelectedIds);
+            }
+            else
+            {
+                Selection.Clear();
+            }
+        }
+    }
+
+    private void EndDrag()
+    {
+        _dragActive = false;
+        _autoScrollTimer?.Stop();
+        foreach (var control in _draggingControls)
+        {
+            control.Opacity = 1;
+        }
+
+        _draggingControls.Clear();
+        _dropLine.IsVisible = false;
+        foreach (var control in _controlsById.Values)
+        {
+            switch (control)
+            {
+                case BlockContainer container:
+                    container.SetDropInside(false);
+                    break;
+                case BlockSoft soft:
+                    soft.SetDropInside(false);
+                    break;
+            }
+        }
+    }
+
+    private void ApplyDropVisuals()
+    {
+        var line = Drag.Line;
+        _dropLine.IsVisible = line is not null;
+        if (line is { } l)
+        {
+            Canvas.SetLeft(_dropLine, l.Left);
+            Canvas.SetTop(_dropLine, l.Y - 1.5);
+            _dropLine.Width = l.Width;
+        }
+
+        var insideId = Drag.DropInsideUid;
+        foreach (var (id, control) in _controlsById)
+        {
+            switch (control)
+            {
+                case BlockContainer container:
+                    container.SetDropInside(id == insideId);
+                    break;
+                case BlockSoft soft:
+                    soft.SetDropInside(id == insideId);
+                    break;
+            }
+        }
+    }
+
+    private void EnsureAutoScrollTimer()
+    {
+        if (_autoScrollTimer is null)
+        {
+            _autoScrollTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(16) };
+            _autoScrollTimer.Tick += OnAutoScrollTick;
+        }
+
+        if (!_autoScrollTimer.IsEnabled)
+        {
+            _autoScrollTimer.Start();
+        }
+    }
+
+    private void OnAutoScrollTick(object? sender, EventArgs e)
+    {
+        if (!_dragActive)
+        {
+            _autoScrollTimer?.Stop();
+            return;
+        }
+
+        var viewportHeight = _scroll.Bounds.Height;
+        var delta = DragEngine.ScrollDelta(_lastDragViewport.Y, 0, viewportHeight);
+        if (delta == 0)
+        {
+            return;
+        }
+
+        var oldY = _scroll.Offset.Y;
+        var max = Math.Max(0, _scroll.Extent.Height - _scroll.Viewport.Height);
+        var newY = Math.Clamp(oldY + delta, 0, max);
+        if (Math.Abs(newY - oldY) < 0.01)
+        {
+            return;
+        }
+
+        _scroll.Offset = new Vector(_scroll.Offset.X, newY);
+        var actual = newY - oldY;
+        _lastDragCanvas = new Point(_lastDragCanvas.X, _lastDragCanvas.Y + actual);
+        UpdateDrag(_lastDragCanvas);
+    }
+
+    private CanvasLayout BuildLayout()
+    {
+        var blocks = new List<BlockLayout>();
+        if (_quest is not null)
+        {
+            Add(_quest.Steps, null);
+        }
+
+        return new CanvasLayout
+        {
+            CanvasWidth = _canvasBorder.Bounds.Width > 0 ? _canvasBorder.Bounds.Width : CanvasWidth,
+            CanvasHeight = _canvasBorder.Bounds.Height,
+            Blocks = blocks,
+        };
+
+        void Add(IEnumerable<QuestBlock> list, string? parentUid)
+        {
+            foreach (var node in list)
+            {
+                if (_controlsById.TryGetValue(node.Id, out var control)
+                    && control is BlockBase
+                    && RectOf(control) is { } rect)
+                {
+                    Rect? body = control switch
+                    {
+                        BlockContainer container => RectOf(container.Body),
+                        BlockSoft soft => RectOf(soft.Kids),
+                        _ => null,
+                    };
+                    blocks.Add(new BlockLayout(
+                        node.Id,
+                        parentUid,
+                        node.Tag,
+                        control is BlockContainer,
+                        rect,
+                        body));
+                }
+
+                Add(node.Children, node.Id);
+            }
         }
     }
 
