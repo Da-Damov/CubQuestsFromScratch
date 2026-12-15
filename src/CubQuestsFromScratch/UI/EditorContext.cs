@@ -165,6 +165,9 @@ public sealed class EditorContext
             Dictionaries,
             File.Exists(DataPaths.Bosses) ? QuestValidator.LoadBossMobs(DataPaths.Bosses) : Array.Empty<string>());
 
+        Dialogs = new DialogService();
+        Toasts = new ToastService();
+
         Store.Changed += (_, _) => Changed?.Invoke();
     }
 
