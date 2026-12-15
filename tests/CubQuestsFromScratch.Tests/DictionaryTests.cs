@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using System.Linq;
 using CubQuestsFromScratch.Core;
@@ -66,6 +67,34 @@ public class DictionaryTests
     }
 
     [Fact]
+    public void RepoSprites_RequiresNameAndAtlas()
+    {
+        var sprites = Repo().Get("sprites");
+
+        Assert.NotNull(sprites);
+        Assert.Equal(5, sprites!.Rows.Count);
+        Assert.Contains("Hand", sprites.Names);
+        Assert.Contains("Pro", sprites.Names);
+    }
+
+    [Fact]
+    public void RepoSpawnerColors_Has64Rows_WithValidHex()
+    {
+        var colors = Repo().Get("spawner_colors");
+
+        Assert.NotNull(colors);
+        Assert.Equal(64, colors!.Rows.Count);
+        Assert.Equal(System.Linq.Enumerable.Range(0, 64), colors.Rows.Select(r => r.Id!.Value));
+        Assert.All(colors.Rows, r =>
+        {
+            var hex = r.Values["hex"];
+            Assert.Equal(7, hex.Length);
+            Assert.Equal('#', hex[0]);
+            Assert.True(hex.Substring(1).All(Uri.IsHexDigit));
+        });
+    }
+
+    [Fact]
     public void Parse_SkipsGarbageRows()
     {
         const string json = """
@@ -87,7 +116,7 @@ public class DictionaryTests
         }
         """;
 
-        var dict = DictionarySet.Parse(json, "test");
+        var dict = DictionarySet.Parse(json, "items");
 
         Assert.Equal(new[] { "Русский перевод", "Системное имя" }, dict.Columns);
         Assert.Equal(new[] { "Keep", "Same" }, dict.Names);
@@ -104,7 +133,7 @@ public class DictionaryTests
         {"title":"Т","columns":[" RU ","Name"],"rows":[{"RU":" А ","Name":" B "}]}
         """;
 
-        var dict = DictionarySet.Parse(json);
+        var dict = DictionarySet.Parse(json, "items");
 
         Assert.Equal(new[] { "RU", "Name" }, dict.Columns);
         Assert.Equal("А", dict.Rows.Single().Ru);
@@ -118,8 +147,14 @@ public class DictionaryTests
         {"title":"Т","columns":["номер","ru","name"],"rows":[{"номер":" 42 ","ru":"Р","name":"N"}]}
         """;
 
-        var row = DictionarySet.Parse(json).Rows.Single();
+        var row = DictionarySet.Parse(json, "mobs").Rows.Single();
         Assert.Equal(42, row.Id);
+    }
+
+    [Fact]
+    public void Parse_WithoutSpec_Throws()
+    {
+        Assert.Throws<InvalidDataException>(() => DictionarySet.Parse("{\"title\":\"Т\"}"));
     }
 
     [Fact]
@@ -127,5 +162,28 @@ public class DictionaryTests
     {
         var ex = Assert.Throws<InvalidDataException>(() => DictionarySet.Parse("{", "bad"));
         Assert.Contains("bad", ex.Message);
+    }
+
+    [Fact]
+    public void Parse_SpawnerColors_SkipsInvalidRows()
+    {
+        const string json = """
+        {
+          "title": "Цветы data",
+          "notes": [],
+          "columns": ["data", "hex"],
+          "rows": [
+            { "data": 0, "hex": "#FFFFFF" },
+            { "data": 64, "hex": "#FFFFFF" },
+            { "data": 1, "hex": "FF0000" },
+            { "data": 1, "hex": "#FF0000" }
+          ]
+        }
+        """;
+
+        var dict = DictionarySet.Parse(json, "spawner_colors");
+
+        Assert.Equal(2, dict.Rows.Count);
+        Assert.Equal(new[] { 0, 1 }, dict.Rows.Select(r => r.Id!.Value));
     }
 }
