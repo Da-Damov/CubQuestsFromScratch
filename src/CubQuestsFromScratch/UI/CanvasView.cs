@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.VisualTree;
@@ -27,6 +28,8 @@ public class CanvasView : Panel
     private readonly Border _hat;
     private readonly StackPanel _blockList;
     private readonly Border _tail;
+    private readonly Canvas _overlay;
+    private readonly Border _marqueeBorder;
 
     private readonly Dictionary<string, Control> _controlsById = new();
     private readonly Dictionary<Control, string> _idByControl = new();
@@ -37,6 +40,11 @@ public class CanvasView : Panel
 
     private Registry? _registry;
     private double _zoom = 1;
+
+    private string? _pressedBlockId;
+    private Point _pressStart;
+    private bool _pressedAdditive;
+    private BlockBase? _hovered;
 
     public CanvasView()
     {
@@ -66,11 +74,35 @@ public class CanvasView : Panel
         column.Children.Add(_hat);
         column.Children.Add(_blockList);
         column.Children.Add(_tail);
-        _canvasBorder.Child = column;
+
+        _marqueeBorder = new Border
+        {
+            BorderBrush = Themes.TokenBrush("acc"),
+            BorderThickness = new Thickness(1.5),
+            Background = WithAlpha(Themes.TokenColor("acc"), 0.12),
+            CornerRadius = new CornerRadius(4),
+            IsHitTestVisible = false,
+            IsVisible = false,
+        };
+        _overlay = new Canvas { IsHitTestVisible = false };
+        _overlay.Children.Add(_marqueeBorder);
+
+        var grid = new Grid();
+        grid.Children.Add(column);
+        grid.Children.Add(_overlay);
+        _canvasBorder.Child = grid;
         _scroll.Content = _canvasBorder;
 
         Children.Add(_scroll);
+
+        Selection.Changed += (_, _) => ApplySelectionVisuals();
+        _canvasBorder.PointerPressed += OnCanvasPointerPressed;
+        _canvasBorder.PointerMoved += OnCanvasPointerMoved;
+        _canvasBorder.PointerReleased += OnCanvasPointerReleased;
     }
+
+    /// <summary>Выделение блоков холста.</summary>
+    public Selection Selection { get; } = new();
 
     /// <summary>Реестр тегов (data/registry.xml).</summary>
     public Registry Registry
@@ -223,6 +255,172 @@ public class CanvasView : Panel
             }
         }
     }
+
+    private void OnCanvasPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (!e.GetCurrentPoint(_canvasBorder).Properties.IsLeftButtonPressed)
+        {
+            return;
+        }
+
+        if (e.Source is not Visual source)
+        {
+            return;
+        }
+
+        if (FindAncestor<Button>(source) is not null)
+        {
+            return;
+        }
+
+        var additive = (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Meta)) != 0;
+        var position = e.GetPosition(_canvasBorder);
+        var block = FindAncestor<BlockBase>(source);
+        if (block is not null && _idByControl.TryGetValue(block, out var id))
+        {
+            _pressedBlockId = id;
+            _pressStart = position;
+            _pressedAdditive = additive;
+            e.Pointer.Capture(_canvasBorder);
+            e.Handled = true;
+            return;
+        }
+
+        Selection.BeginMarquee(position, additive);
+        e.Pointer.Capture(_canvasBorder);
+        e.Handled = true;
+    }
+
+    private void OnCanvasPointerMoved(object? sender, PointerEventArgs e)
+    {
+        var position = e.GetPosition(_canvasBorder);
+        if (Selection.MarqueeActive)
+        {
+            if (Selection.UpdateMarquee(position))
+            {
+                UpdateMarqueeVisual();
+                Selection.UpdateHits(BlockRects());
+            }
+
+            e.Handled = true;
+            return;
+        }
+
+        UpdateHover(e.Source as Visual);
+    }
+
+    private void OnCanvasPointerReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        if (Selection.MarqueeActive)
+        {
+            Selection.EndMarquee();
+            UpdateMarqueeVisual();
+            e.Pointer.Capture(null);
+            e.Handled = true;
+            return;
+        }
+
+        if (_pressedBlockId is not null)
+        {
+            var id = _pressedBlockId;
+            var additive = _pressedAdditive;
+            _pressedBlockId = null;
+            e.Pointer.Capture(null);
+            var position = e.GetPosition(_canvasBorder);
+            if (Distance(position, _pressStart) <= 5)
+            {
+                Selection.Click(id, additive);
+            }
+
+            e.Handled = true;
+        }
+    }
+
+    private void UpdateHover(Visual? source)
+    {
+        var block = source is null ? null : FindAncestor<BlockBase>(source);
+        if (ReferenceEquals(block, _hovered))
+        {
+            return;
+        }
+
+        if (_hovered is not null)
+        {
+            _hovered.IsHovered = false;
+        }
+
+        _hovered = block;
+        if (_hovered is not null)
+        {
+            _hovered.IsHovered = true;
+        }
+    }
+
+    private void ApplySelectionVisuals()
+    {
+        var visible = new HashSet<string>(Selection.VisibleIds);
+        foreach (var (id, control) in _controlsById)
+        {
+            if (control is BlockBase block)
+            {
+                block.Selected = visible.Contains(id);
+            }
+        }
+    }
+
+    private void UpdateMarqueeVisual()
+    {
+        var visible = Selection.MarqueeActive && Selection.MarqueeMoved;
+        _marqueeBorder.IsVisible = visible;
+        if (!visible)
+        {
+            return;
+        }
+
+        var rect = Selection.MarqueeRect;
+        Canvas.SetLeft(_marqueeBorder, rect.X);
+        Canvas.SetTop(_marqueeBorder, rect.Y);
+        _marqueeBorder.Width = rect.Width;
+        _marqueeBorder.Height = rect.Height;
+    }
+
+    private IEnumerable<(string Id, Rect Bounds)> BlockRects()
+    {
+        foreach (var (id, control) in _controlsById)
+        {
+            if (RectOf(control) is { } rect)
+            {
+                yield return (id, rect);
+            }
+        }
+    }
+
+    private Rect? RectOf(Control control)
+    {
+        var origin = control.TranslatePoint(new Point(0, 0), _canvasBorder);
+        return origin is null ? null : new Rect(origin.Value, control.Bounds.Size);
+    }
+
+    private static T? FindAncestor<T>(Visual? visual) where T : Control
+    {
+        while (visual is not null)
+        {
+            if (visual is T match)
+            {
+                return match;
+            }
+
+            visual = visual.GetVisualParent();
+        }
+
+        return null;
+    }
+
+    private static double Distance(Point a, Point b) =>
+        Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y));
+
+    private static IBrush WithAlpha(Color color, double opacity) =>
+        new SolidColorBrush(Color.FromArgb((byte)Math.Round(255 * opacity), color.R, color.G, color.B));
 
     private Control? CreateBlockControl(QuestBlock block) =>
         BlockFactory.Create(block, Registry, NpcRu);
