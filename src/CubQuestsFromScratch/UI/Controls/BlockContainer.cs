@@ -23,6 +23,7 @@ public class BlockContainer : BlockBase
     private readonly StackPanel _mouth;
     private readonly Border _empty;
     private readonly Border _dropBackdrop;
+    private readonly Border _footBorder;
     private readonly Button _chevron;
     private bool _collapsed;
 
@@ -85,7 +86,7 @@ public class BlockContainer : BlockBase
             Child = mouthPanel,
         };
 
-        var foot = new Border { Height = BlockGeometry.Foot };
+        _footBorder = new Border { Height = BlockGeometry.Foot };
 
         _grid = new Grid
         {
@@ -95,8 +96,8 @@ public class BlockContainer : BlockBase
         Grid.SetRow(_headBorder, 0);
         _grid.Children.Add(_mouthBorder);
         Grid.SetRow(_mouthBorder, 1);
-        _grid.Children.Add(foot);
-        Grid.SetRow(foot, 2);
+        _grid.Children.Add(_footBorder);
+        Grid.SetRow(_footBorder, 2);
 
         _outer = new Border { Child = _grid };
         ContentRoot.Children.Add(_outer);
@@ -122,6 +123,8 @@ public class BlockContainer : BlockBase
     {
         _collapsed = !_collapsed;
         _dropBackdrop.IsVisible = DropInside && !_collapsed;
+        _mouthBorder.IsVisible = !_collapsed;
+        _footBorder.IsVisible = !_collapsed;
         SetContainerState(!_collapsed);
         _grid.RowDefinitions[1].Height = _collapsed ? new GridLength(0) : GridLength.Auto;
         _grid.RowDefinitions[2].Height = _collapsed ? new GridLength(0) : new GridLength(BlockGeometry.Foot);

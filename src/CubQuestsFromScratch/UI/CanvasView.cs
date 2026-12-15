@@ -275,7 +275,10 @@ public class CanvasView : Panel
 
         foreach (var block in list)
         {
-            if (_snapshots.TryGetValue(block.Id, out var snapshot) && Equal(snapshot, block))
+            if (_snapshots.TryGetValue(block.Id, out var snapshot)
+                && Equal(snapshot, block)
+                && _controlsById.TryGetValue(block.Id, out var existing)
+                && host.Children.Contains(existing))
             {
                 continue;
             }
@@ -343,7 +346,9 @@ public class CanvasView : Panel
 
     private void UnregisterTree(Control control)
     {
-        if (_idByControl.Remove(control, out var id))
+        if (_idByControl.Remove(control, out var id)
+            && _controlsById.TryGetValue(id, out var mapped)
+            && ReferenceEquals(mapped, control))
         {
             _controlsById.Remove(id);
             _snapshots.Remove(id);
@@ -875,7 +880,7 @@ public class CanvasView : Panel
                 {
                     Rect? body = control switch
                     {
-                        BlockContainer container => RectOf(container.Body),
+                        BlockContainer container when !container.IsCollapsed => RectOf(container.Body),
                         BlockSoft soft => RectOf(soft.Kids),
                         _ => null,
                     };
