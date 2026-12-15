@@ -1,5 +1,5 @@
 {
-  "title": "Цветы data (RYB, 0..63)",
+  "title": "Цвета data (RYB, 0..63)",
   "notes": [
     { "placement": "top", "level": "info", "text": "Таблица — источник истины; битовая формула из colors.md только справочно." }
   ],
