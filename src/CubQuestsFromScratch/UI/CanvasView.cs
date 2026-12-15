@@ -32,6 +32,7 @@ public class CanvasView : Panel
     private readonly Canvas _overlay;
     private readonly Border _marqueeBorder;
     private readonly Border _dropLine;
+    private readonly Canvas _touchLayer;
 
     private readonly Dictionary<string, Control> _controlsById = new();
     private readonly Dictionary<Control, string> _idByControl = new();
@@ -56,6 +57,16 @@ public class CanvasView : Panel
     private Point _lastDragViewport;
     private DispatcherTimer? _autoScrollTimer;
     private readonly List<BlockBase> _draggingControls = new();
+
+    private Control? _touchGhost;
+    private BlockBase? _touchSource;
+    private IPointer? _touchPointer;
+    private Point _touchStartViewport;
+    private Point _touchLastCanvas;
+    private Point _touchLastViewport;
+    private Point _touchGhostOffset;
+    private bool _touchDown;
+    private string? _touchBlockId;
 
     public CanvasView()
     {
@@ -112,8 +123,10 @@ public class CanvasView : Panel
         grid.Children.Add(_overlay);
         _canvasBorder.Child = grid;
         _scroll.Content = _canvasBorder;
+        _touchLayer = new Canvas { IsHitTestVisible = false };
 
         Children.Add(_scroll);
+        Children.Add(_touchLayer);
 
         Selection.Changed += (_, _) => ApplySelectionVisuals();
         _canvasBorder.PointerPressed += OnCanvasPointerPressed;
@@ -125,7 +138,22 @@ public class CanvasView : Panel
     public Selection Selection { get; } = new();
 
     /// <summary>Движок DnD (единый pointer-движок, SPEC §1.7).</summary>
-    public DragEngine Drag => _drag ??= new DragEngine(() => _quest, Registry);
+    public DragEngine Drag
+    {
+        get
+        {
+            if (_drag is null)
+            {
+                _drag = new DragEngine(() => _quest, Registry);
+                _drag.TouchActivated += OnTouchActivated;
+            }
+
+            return _drag;
+        }
+    }
+
+    /// <summary>Ghost-клон тач-перетаскивания (для проверки в тестах).</summary>
+    public Control? TouchGhost => _touchGhost;
 
     /// <summary>Реестр тегов (data/registry.xml).</summary>
     public Registry Registry
@@ -340,6 +368,12 @@ public class CanvasView : Panel
 
     private void OnCanvasPointerPressed(object? sender, PointerPressedEventArgs e)
     {
+        if (e.Pointer.Type == PointerType.Touch)
+        {
+            OnTouchPressed(e);
+            return;
+        }
+
         if (!e.GetCurrentPoint(_canvasBorder).Properties.IsLeftButtonPressed)
         {
             return;
@@ -368,12 +402,6 @@ public class CanvasView : Panel
             return;
         }
 
-        // На тач-экране пустое место не запускает рамку (там скролл/тап).
-        if (e.Pointer.Type == PointerType.Touch)
-        {
-            return;
-        }
-
         Selection.BeginMarquee(position, additive);
         e.Pointer.Capture(_canvasBorder);
         e.Handled = true;
@@ -381,6 +409,12 @@ public class CanvasView : Panel
 
     private void OnCanvasPointerMoved(object? sender, PointerEventArgs e)
     {
+        if (e.Pointer.Type == PointerType.Touch)
+        {
+            OnTouchMoved(e);
+            return;
+        }
+
         var position = e.GetPosition(_canvasBorder);
         if (Selection.MarqueeActive)
         {
@@ -422,6 +456,12 @@ public class CanvasView : Panel
 
     private void OnCanvasPointerReleased(object? sender, PointerReleasedEventArgs e)
     {
+        if (e.Pointer.Type == PointerType.Touch || _touchDown)
+        {
+            OnTouchReleased(e);
+            return;
+        }
+
         if (Selection.MarqueeActive)
         {
             Selection.EndMarquee();
@@ -455,6 +495,184 @@ public class CanvasView : Panel
 
             e.Handled = true;
         }
+    }
+
+    private void OnTouchPressed(PointerPressedEventArgs e)
+    {
+        if (e.Source is not Visual source || FindAncestor<Button>(source) is not null)
+        {
+            return;
+        }
+
+        _touchPointer = e.Pointer;
+        _touchStartViewport = e.GetPosition(this);
+        _touchLastViewport = _touchStartViewport;
+        _touchLastCanvas = e.GetPosition(_canvasBorder);
+        _touchBlockId = null;
+        _touchSource = null;
+
+        var block = FindAncestor<BlockBase>(source);
+        if (block is not null && _idByControl.TryGetValue(block, out var id))
+        {
+            if (!Drag.BeginTouch(id, _touchLastCanvas))
+            {
+                return;
+            }
+
+            _touchDown = true;
+            _touchBlockId = id;
+            _touchSource = block;
+            return;
+        }
+
+        if (block is null)
+        {
+            _touchDown = true;
+        }
+    }
+
+    private void OnTouchMoved(PointerEventArgs e)
+    {
+        if (!_touchDown && !Drag.IsTouchActive)
+        {
+            return;
+        }
+
+        _touchPointer = e.Pointer;
+        _touchLastViewport = e.GetPosition(this);
+        _touchLastCanvas = e.GetPosition(_canvasBorder);
+
+        if (Drag.IsTouchPending)
+        {
+            if (Drag.MoveTouch(_touchLastCanvas) == TouchMoveState.Cancelled)
+            {
+                _touchDown = false;
+                _touchBlockId = null;
+                _touchSource = null;
+            }
+
+            return;
+        }
+
+        if (Drag.IsTouchActive)
+        {
+            e.Handled = true;
+            MoveTouchGhost(_touchLastViewport);
+            Drag.Update(BuildLayout(), _touchLastCanvas.X, _touchLastCanvas.Y);
+            ApplyDropVisuals();
+        }
+    }
+
+    private void OnTouchReleased(PointerReleasedEventArgs e)
+    {
+        if (!_touchDown)
+        {
+            return;
+        }
+
+        var blockId = _touchBlockId;
+        var wasActive = Drag.IsTouchActive;
+        var movedFar = Distance(e.GetPosition(this), _touchStartViewport) > DragEngine.TouchMoveCancel;
+        _touchDown = false;
+        _touchBlockId = null;
+        _touchPointer = null;
+        e.Pointer.Capture(null);
+
+        if (wasActive)
+        {
+            var outcome = Drag.DropTouch();
+            EndTouchVisuals();
+            e.Handled = true;
+            ApplyDropOutcome(outcome);
+            return;
+        }
+
+        _touchSource = null;
+
+        if (Drag.IsTouchPending)
+        {
+            Drag.CancelTouch();
+        }
+
+        if (!movedFar && !Drag.SuppressClick)
+        {
+            if (blockId is not null)
+            {
+                Selection.Set(blockId);
+            }
+            else
+            {
+                Selection.Clear();
+            }
+        }
+
+        e.Handled = true;
+    }
+
+    private void OnTouchActivated()
+    {
+        if (!_touchDown || _touchBlockId is null || _quest is null || _touchSource is null)
+        {
+            Drag.CancelTouch();
+            return;
+        }
+
+        var node = QuestTree.Find(_quest.Steps, _touchBlockId);
+        if (node is null)
+        {
+            Drag.CancelTouch();
+            return;
+        }
+
+        var sourcePos = _touchSource.TranslatePoint(new Point(0, 0), this) ?? default;
+        _touchGhostOffset = new Point(_touchStartViewport.X - sourcePos.X, _touchStartViewport.Y - sourcePos.Y);
+        if (BlockFactory.Create(node.Value.Node, Registry, NpcRu) is { } clone)
+        {
+            clone.Width = _touchSource.Bounds.Width;
+            clone.Margin = new Thickness(0);
+            clone.Opacity = 0.92;
+            clone.RenderTransform = new ScaleTransform(0.94, 0.94);
+            clone.RenderTransformOrigin = RelativePoint.TopLeft;
+            clone.IsHitTestVisible = false;
+            Canvas.SetLeft(clone, sourcePos.X);
+            Canvas.SetTop(clone, sourcePos.Y);
+            _touchLayer.Children.Add(clone);
+            _touchGhost = clone;
+        }
+
+        _touchSource.Opacity = 0.35;
+        _touchPointer?.Capture(_canvasBorder);
+        EnsureAutoScrollTimer();
+        Drag.Update(BuildLayout(), _touchLastCanvas.X, _touchLastCanvas.Y);
+        ApplyDropVisuals();
+    }
+
+    private void MoveTouchGhost(Point viewportPosition)
+    {
+        if (_touchGhost is null)
+        {
+            return;
+        }
+
+        Canvas.SetLeft(_touchGhost, viewportPosition.X - _touchGhostOffset.X);
+        Canvas.SetTop(_touchGhost, viewportPosition.Y - _touchGhostOffset.Y);
+    }
+
+    private void EndTouchVisuals()
+    {
+        if (_touchGhost is not null)
+        {
+            _touchLayer.Children.Remove(_touchGhost);
+            _touchGhost = null;
+        }
+
+        if (_touchSource is not null)
+        {
+            _touchSource.Opacity = 1;
+            _touchSource = null;
+        }
+
+        EndDrag();
     }
 
     private void StartDrag(string id)
@@ -592,14 +810,18 @@ public class CanvasView : Panel
 
     private void OnAutoScrollTick(object? sender, EventArgs e)
     {
-        if (!_dragActive)
+        var touchActive = Drag.IsTouchActive;
+        if (!_dragActive && !touchActive)
         {
             _autoScrollTimer?.Stop();
             return;
         }
 
         var viewportHeight = _scroll.Bounds.Height;
-        var delta = DragEngine.ScrollDelta(_lastDragViewport.Y, 0, viewportHeight);
+        var pointerY = touchActive ? _touchLastViewport.Y : _lastDragViewport.Y;
+        var delta = touchActive
+            ? DragEngine.TouchScrollDelta(pointerY, 0, viewportHeight)
+            : DragEngine.ScrollDelta(pointerY, 0, viewportHeight);
         if (delta == 0)
         {
             return;
@@ -615,8 +837,17 @@ public class CanvasView : Panel
 
         _scroll.Offset = new Vector(_scroll.Offset.X, newY);
         var actual = newY - oldY;
-        _lastDragCanvas = new Point(_lastDragCanvas.X, _lastDragCanvas.Y + actual);
-        UpdateDrag(_lastDragCanvas);
+        if (touchActive)
+        {
+            _touchLastCanvas = new Point(_touchLastCanvas.X, _touchLastCanvas.Y + actual);
+            Drag.Update(BuildLayout(), _touchLastCanvas.X, _touchLastCanvas.Y);
+            ApplyDropVisuals();
+        }
+        else
+        {
+            _lastDragCanvas = new Point(_lastDragCanvas.X, _lastDragCanvas.Y + actual);
+            UpdateDrag(_lastDragCanvas);
+        }
     }
 
     private CanvasLayout BuildLayout()

@@ -136,7 +136,7 @@ public static class QuestTree
 /// автоскролл у краёв, шаги между шагами, mouth/kids-зоны, multi-drag.
 /// Логика 1:1 из updateDrop/showLineAt/asTick/drop desktop-HTML.
 /// </summary>
-public sealed class DragEngine
+public sealed partial class DragEngine
 {
     /// <summary>Гистерезис у границы блока (HTML: Math.abs(y-boundary) &lt; 5).</summary>
     public const double HysteresisPx = 5;
@@ -395,7 +395,9 @@ public sealed class DragEngine
     }
 
     /// <summary>Применить drop по текущему плану (HTML drop для pal/blk/multi).</summary>
-    public DropOutcome Drop()
+    public DropOutcome Drop() => DropCore(touch: false);
+
+    private DropOutcome DropCore(bool touch)
     {
         var ctx = Context;
         var plan = Plan;
@@ -488,7 +490,16 @@ public sealed class DragEngine
 
             if (!Check(found.Value.Node.Tag, plan.Value.ParentUid))
             {
-                Message($"Нельзя вложить <{found.Value.Node.Tag}> сюда");
+                if (touch && plan.Value.ParentUid is null
+                    && _registry.Find(found.Value.Node.Tag)?.IsStep != true)
+                {
+                    Message("Этот блок — только внутрь контейнера");
+                }
+                else
+                {
+                    Message($"Нельзя вложить <{found.Value.Node.Tag}> сюда");
+                }
+
                 return outcome;
             }
         }
@@ -516,23 +527,40 @@ public sealed class DragEngine
             nodes.Add(found.Value.Node);
         }
 
-        foreach (var id in uids)
+        var originalIdx = plan.Value.Idx;
+        var sameArrAsSingle = false;
+        for (var i = 0; i < uids.Count; i++)
         {
-            var found = QuestTree.Find(steps, id);
-            if (found is not null)
+            var found = QuestTree.Find(steps, uids[i]);
+            if (found is null)
             {
-                found.Value.Arr.RemoveAt(found.Value.Idx);
+                continue;
             }
+
+            if (uids.Count == 1 && ReferenceEquals(found.Value.Arr, plan.Value.Arr))
+            {
+                sameArrAsSingle = true;
+                if (touch && found.Value.Idx < originalIdx)
+                {
+                    originalIdx--;
+                }
+            }
+
+            found.Value.Arr.RemoveAt(found.Value.Idx);
         }
 
         var target = plan.Value.Arr;
-        var ins = Math.Min(plan.Value.Idx, target.Count);
+        var ins = Math.Min(sameArrAsSingle ? originalIdx : plan.Value.Idx, target.Count);
         foreach (var node in nodes)
         {
             target.Insert(ins++, node);
         }
 
-        if (nodes.Count > 1)
+        if (touch)
+        {
+            Message("Перемещено");
+        }
+        else if (nodes.Count > 1)
         {
             Message($"Перемещено блоков: {nodes.Count}");
         }
@@ -546,16 +574,23 @@ public sealed class DragEngine
     }
 
     /// <summary>Автоскролл: дельта прокрутки для указателя (HTML asTick).</summary>
-    public static double ScrollDelta(double pointerY, double viewportTop, double viewportBottom)
+    public static double ScrollDelta(double pointerY, double viewportTop, double viewportBottom) =>
+        ScrollDelta(pointerY, viewportTop, viewportBottom, AutoScrollMax);
+
+    /// <summary>Автоскролл касания: как ScrollDelta, но шаг 14px (mobile asTick).</summary>
+    public static double TouchScrollDelta(double pointerY, double viewportTop, double viewportBottom) =>
+        ScrollDelta(pointerY, viewportTop, viewportBottom, TouchAutoScrollMax);
+
+    private static double ScrollDelta(double pointerY, double viewportTop, double viewportBottom, double max)
     {
         if (pointerY < viewportTop + AutoScrollMargin)
         {
-            return -Math.Min(AutoScrollMax, (viewportTop + AutoScrollMargin - pointerY) * AutoScrollFactor);
+            return -Math.Min(max, (viewportTop + AutoScrollMargin - pointerY) * AutoScrollFactor);
         }
 
         if (pointerY > viewportBottom - AutoScrollMargin)
         {
-            return Math.Min(AutoScrollMax, (pointerY - (viewportBottom - AutoScrollMargin)) * AutoScrollFactor);
+            return Math.Min(max, (pointerY - (viewportBottom - AutoScrollMargin)) * AutoScrollFactor);
         }
 
         return 0;
