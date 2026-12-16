@@ -32,6 +32,7 @@ public partial class MobileShell : UserControl
     private readonly XmlPanel _xml;
     private readonly ProblemsPanel _problems;
     private readonly ToastService? _toasts;
+    private readonly ExportFlow _exportFlow;
 
     private bool _selectionSync;
     private TopLevel? _hookedTop;
@@ -47,6 +48,7 @@ public partial class MobileShell : UserControl
         InitializeComponent();
         TopLevel.SetAutoSafeAreaPadding(this, true);
 
+        _exportFlow = new ExportFlow(context, this);
         _home = new HomeView(context, mobile: true);
         homeHost.Content = _home;
 
@@ -132,7 +134,7 @@ public partial class MobileShell : UserControl
     private void WireEvents()
     {
         goHomeBtn.Click += (_, _) => GoHome();
-        exportBtn.Click += (_, _) => OnExport();
+        exportBtn.Click += (_, _) => _exportFlow.Show();
         themeBtn.Click += (_, _) => _context.ToggleTheme();
 
         tabTreeBtn.Click += (_, _) => GoTab("tree");
@@ -161,11 +163,6 @@ public partial class MobileShell : UserControl
             _context.Dialogs?.Close();
             e.Handled = true;
         };
-    }
-
-    private void OnExport()
-    {
-        // Подключается в шаге 4 (UI/ExportFlow.cs).
     }
 
     public void GoHome()

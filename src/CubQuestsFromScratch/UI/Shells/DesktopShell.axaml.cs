@@ -31,6 +31,7 @@ public partial class DesktopShell : UserControl
     private readonly XmlPanel _xml;
     private readonly ProblemsPanel _problems;
     private readonly ToastService? _toasts;
+    private readonly ExportFlow _exportFlow;
 
     private bool _selectionSync;
     private TopLevel? _hookedTop;
@@ -45,6 +46,7 @@ public partial class DesktopShell : UserControl
         _context = context;
         InitializeComponent();
 
+        _exportFlow = new ExportFlow(context, this);
         _home = new HomeView(context);
         homeHost.Content = _home;
 
@@ -123,7 +125,7 @@ public partial class DesktopShell : UserControl
         registryBtn.Click += (_, _) => RegistryViewer.Show(_context);
         themeBtn.Click += (_, _) => _context.ToggleTheme();
 
-        exportBtn.Click += (_, _) => OnExport();
+        exportBtn.Click += (_, _) => _exportFlow.Show();
 
         questPropsBtn.Click += (_, _) => _inspector.ShowQuestProps();
         addStepBtn.Click += (_, _) => _inspector.AddStep();
@@ -170,11 +172,6 @@ public partial class DesktopShell : UserControl
             _context.Dialogs?.Close();
             e.Handled = true;
         };
-    }
-
-    private void OnExport()
-    {
-        // Подключается в шаге 4 (UI/ExportFlow.cs).
     }
 
     public void GoHome()
