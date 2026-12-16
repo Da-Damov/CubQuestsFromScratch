@@ -1,0 +1,34 @@
+# Паритет-счётчик (скилл 07) — чек-лист SPEC §10
+
+Дата: 16.12.2026. Окружение: .NET SDK 11.0.100, workload `android` 37.2.31,
+Android SDK `/home/user/android-sdk` (platform android-37.0), build-tools 37.0.0.
+
+## Шаг 1. Golden-тесты (fixtures) и тесты валидатора
+
+- `SeedXmlTests` (MyQuest.xml, WarriorFirstQuest.xml, DailyViking.xml) — эталон
+  `reference/fixtures/*.xml`, 3 passed.
+- `ValidatorTests` — 20 passed (рисков нет, расхождений нет).
+- Полный прогон `dotnet test`: 212 passed, 0 failed, 0 skipped.
+- Расхождений между golden/fixtures и Core нет; правок Core не потребовалось.
+
+## Шаг 2. Чек-лист SPEC §10 (результаты по пунктам)
+
+| # | Пункт (SPEC §10) | Статус | Доказательство (тесты) |
+|---|---|---|---|
+| 1 | Темы/свет | PASS | `DarkTokens_MatchRootCss`, `LightTokens_MatchLightCss`, `Light_IsDarkPlusOverrides` (ThemesTests); `Map_MatchesHtmlTint`, `EveryRegistryTag_HasTintOrCategory`, `Ink_CoversAllCategories` (TagTintTests); `CategoryColors_CoverHtmlCategories` (ThemesTests) |
+| 2 | home-экран (поиск, сортировки, rename/dup/delete+undo) | PASS | `Search_And_Category_Filter_Cards`, `Search_Filters_Quests_With_Path_And_NoResults`, `Sort_ByName_Orders_Alphabetically`, `Commit_UndoRedo` (HomeViewTests); `RenameFolder_And_Modal_Requests`, `RenameQuest_Validates_Html_Messages`, `DuplicateProject_Creates_Copied_Card` (HomeViewTests); `DeleteNode_Selects_Next_Quest_And_Undo_Restores`, `DeleteSelected_Removes_Top_Selected_And_Toasts` (TreePanelTests) |
+| 3 | дерево (fold, dnd, rename, move-модалка) | PASS | `Fold_Hides_Children_And_Toggles`, `Chevron_Click_Collapses_And_Expands_Container`, `Collapsed_Container_Does_Not_Accept_Inside_Drop` (TreePanelTests); `Drop_Rejects_Container_Into_Itself`, `Drop_Rejects_Disallowed_Tag_And_TopLevel_NonStep`, `MoveOptions_Excludes_Self_And_Descendants_And_DropNode_Moves` (TreePanelTests/DragEngineTests); `RenameFolder_And_Modal_Requests`, `RenameQuest_Validates_Html_Messages` |
+| 4 | холст (hat, chips, zoom, tail) | PASS | `Hat_Chips_And_Tail_Match_Html`, `NoQuest_Shows_Empty_Hat`; `Zoom_Changes_Only_FontSize`, `Zoom_DoesNot_ChangeGeometry` |
+| 5 | блоки (силуэты, пазы, выступы, полоски авто, tint, hover, select-outline, collapse) | PENDING | силуэты/пазы: `Simple_MatchesSpecVector`, `Simple_RendersTintInsideSilhouette` (BlockGeometryTests); полоски авто: `AutoOption_RendersDiagonalStripes`; select outline: `Selected_StrokeFollowsSilhouette`; collapse: `Chevron_Click_Collapses_And_Expands_Container`, `Collapsed_Container_Does_Not_Accept_Inside_Drop`; hover: реализовано в коде (`BlockBase.IsHovered`, `BlockSilhouette.Hover`), теста нет |
+| 6 | выделение (клик, ctrl, marquee, multi-drag) | PASS | `Click_Selects_Single_Block`, `Empty_Click_Clears_Selection_Unless_Additive`, `Tap_Block_Selects_Without_Opening_Sheet_Then_Props_Button_Opens_It` (CanvasViewTests); `CtrlClick_Toggles_And_Keeps_Last` (SelectionTests); `Marquee_Threshold_And_Additive`, `Marquee_Without_Ctrl_Replaces_Selection` (SelectionTests); `Multi_Drag_Moves_TopSelected_Blocks_In_Order`, `Pointer_Multi_Drag_Moves_Selected_Blocks`, `Canvas_And_Context_Selection_Are_Synchronized` (DragEngineTests/CanvasDragTests) |
+| 7 | DnD (линия, гистерезис, автоскролл, mouth-зоны, шаги между шагами, тач long-press) | PASS | гистерезис: `Hysteresis_Keeps_Side_Within_5px_Of_Boundary`; строгое пересечение: `Intersects_Uses_Strict_Overlap`; автоскролл: `AutoScroll_Respects_Margins_And_Caps`; mouth-зоны: `Pointer_Drag_Into_Mouth_Highlights_And_Moves_Child`; линия шагов: `Pointer_Drag_Reorders_Steps_And_Shows_DropLine`, `Step_Drop_Between_Steps_Uses_Full_Canvas_Line`; long-press: `Touch_Constants_Match_Mobile_Html` (320 ms), `LongPress_Activates_Vibro_Ghost_Then_Drops_With_Mobile_Rules`, `Touch_Move_Before_LongPress_Cancels_Pending`, `Canvas_Touch_LongPress_Drag_Shows_Ghost_And_Reorders_Steps` (TouchDragTests) |
+| 8 | палитра (формы, легенда, контекст, sys-штейпы) | PASS | `Data_Field_Shows_Both_Interpretations`, `Insert_Without_Target_Shows_Html_Message`, `Entries_Cover_Registry_With_Sys_And_Templates` (PalettePanelTests); `Context_Hints_Match_Html`, `AllCategories_Render`, `EveryRegistryTag_HasTintOrCategory` |
+| 9 | инспектор (все поля, seg option/reward, цветной редактор, HSV-пикер hue-стойкость, групповые действия) | PENDING | все поля: `QuestHeader_Shows_Settings_Fields`, `Block_Option_Shows_Seg_And_Fields`, `Reward_Block_Shows_Mode_Seg_And_Switch`, `SetOptionMode_Toggles_Button_And_Auto`, `AttrStr_*` (InspectorPanelTests); цветной редактор: `Text_SyncsPreviewAndGrowsWithoutScroll`, `Apply_BuildsInlinesWithColorAndLineBreaks` (ColoredTextEditorTests); HSV hue-стойкость: `FromHex_KnownValues`, `FromHexPreserving_HueKeptWhenSZeroOrVZero`, `Picker_PresetsRender`, `Picker_SelectHex_UpdatesHsv_AndHexInput`, `Picker_SetColorAndHue_UpdateHsv` (HsvPickerTests); групповые действия: нет отдельного теста (см. multi-drag/TopSelected) |
+| 10 | XML-таб (подсветка, copy, пустые строки между step) | PENDING | copy: `XmlPanel_Shows_Quest_Xml_And_Actions` (кнопки «⧉ Копировать», «⇩ Скачать .xml», тост «XML скопирован»); пустые строки между step: `QuestXml_GateAndDailyAndBlankLines`; подсветка: не реализовано |
+| 11 | проблемы (goto) | PASS | `ProblemsPanel_GoToIssue_Sets_Quest_And_Selection`, `ProblemsPanel_Lists_Issues` |
+| 12 | реестр (теги/гайд/скачивание) | PENDING | теги/гайд: `RegistryViewer_TagList_ShowsTags`, `RegistryViewer_GuideTab_ShowsGuide`, `RegistryViewer_Show_OpensModalWithRegistryTexts`; маппинг: `Registry_MatchesHtmlTagSet`, `Registry_AllowedListsMatchHtmlExceptCloseInOption`, `Registry_HasAsManyTagsAsHtmlPlusClose`, `Registry_CloseTagMatchesSpec`, `AllGlyphsAreDefined`; скачивание: нет теста |
+| 13 | экспорт (ZIP-дерево, XML, SAF на Android) | PASS | ZIP: `Build_StoredUtf8Zip`, `Build_EmptyList_IsValidZip` (StorageZipTests); XML: `XmlPanel_Shows_Quest_Xml_And_Actions`, `ExportFlowTests` (XML квеста); SAF на Android: `ExportFlow` → `TopLevel.StorageProvider.SaveFilePickerAsync` (SAF create document) |
+| 14 | undo/redo/hotkeys/Delete/Esc | PASS | `Hotkeys_Undo_Redo_Save_Delete_Esc`, `Undo_StackKeepsSixtySnapshots`, `Commit_UndoRedo`, `Commit_UpdatesActiveProjectModified`, `Snapshot_RestoresWorkspace`; Delete: `DeleteBlock_System_Step_Is_Forbidden`, `DeleteSelected_Removes_Top_Selected_And_Toasts`, `DeleteNode_Selects_Next_Quest_And_Undo_Restores`; Esc: `Escape_Closes_Modal_Before_Clearing_Selection`, `AddStep_And_Escape_Closes_Modal_Then_Sheet` |
+| 15 | тосты с undo | PASS | `ShowToast_CreatesVisualWithMessage`, `ShowToast_KeepsMaxThree`, `ShowToast_WithAction_CreatesActionButton` (ToastServiceTests); `DeleteSelected_Removes_Top_Selected_And_Toasts`, `DuplicateBlock_Creates_Copy_And_Toast` |
+
+PENDING (без теста): hover (блоки), групповые действия (инспектор), подсветка (XML-таб), скачивание (реестр).

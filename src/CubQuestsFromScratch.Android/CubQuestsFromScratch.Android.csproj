@@ -9,6 +9,9 @@
     <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
     <AndroidPackageFormat>apk</AndroidPackageFormat>
     <AndroidEnableProfiledAot>false</AndroidEnableProfiledAot>
+    <!-- Одна APK на arm+v7a и arm64 (android-arm); для android-x86 скрипт переопределяет через AndroidRuntimeIdentifiers. -->
+    <RuntimeIdentifiers Condition="'$(AndroidRuntimeIdentifiers)' != ''">$(AndroidRuntimeIdentifiers)</RuntimeIdentifiers>
+    <RuntimeIdentifiers Condition="'$(RuntimeIdentifiers)' == ''">android-arm;android-arm64</RuntimeIdentifiers>
   </PropertyGroup>
 
   <ItemGroup>
