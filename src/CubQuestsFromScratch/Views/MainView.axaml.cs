@@ -23,7 +23,9 @@ public partial class MainView : UserControl
             Themes.SetTheme(app, context.Data.Theme);
         }
 
-        shellHost.Content = new DesktopShell(context);
+        shellHost.Content = OperatingSystem.IsAndroid()
+            ? new MobileShell(context)
+            : new DesktopShell(context);
     }
 
     public EditorContext Context { get; }

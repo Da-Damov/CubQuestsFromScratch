@@ -206,6 +206,8 @@ public sealed class HomeView : UserControl
         {
             Content = _mobile ? "⚙" : "Реестр XML",
             Margin = new Thickness(0, 0, 6, 6),
+            MinWidth = _mobile ? 44 : 0,
+            MinHeight = _mobile ? 44 : 0,
         };
         if (_mobile)
         {
@@ -217,6 +219,8 @@ public sealed class HomeView : UserControl
         {
             Content = "◐",
             Margin = new Thickness(0, 0, 6, 6),
+            MinWidth = _mobile ? 44 : 0,
+            MinHeight = _mobile ? 44 : 0,
         };
         ToolTip.SetTip(theme, "Сменить тему");
         theme.Click += (_, _) => _context.ToggleTheme();
@@ -235,6 +239,7 @@ public sealed class HomeView : UserControl
         {
             Content = _mobile ? "＋ Новый" : "＋ Новый проект",
             Margin = new Thickness(0, 0, 0, 6),
+            MinHeight = _mobile ? 44 : 0,
         };
         button.Classes.Add("primary");
         button.Click += (_, _) => RequestNewProject();
@@ -406,13 +411,13 @@ public sealed class HomeView : UserControl
         stack.Children.Add(meta2);
 
         var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
-        var openButton = new Button { Content = "Открыть" };
+        var openButton = new Button { Content = "Открыть", MinHeight = _mobile ? 44 : 0 };
         openButton.Click += (_, _) => OpenProject(card.Name);
-        var renameButton = new Button { Content = "✎" };
+        var renameButton = new Button { Content = "✎", MinWidth = _mobile ? 44 : 0, MinHeight = _mobile ? 44 : 0 };
         renameButton.Click += (_, _) => RenameProject(card.Name);
-        var dupButton = new Button { Content = "⧉" };
+        var dupButton = new Button { Content = "⧉", MinWidth = _mobile ? 44 : 0, MinHeight = _mobile ? 44 : 0 };
         dupButton.Click += (_, _) => DuplicateProject(card.Name);
-        var deleteButton = new Button { Content = "✕" };
+        var deleteButton = new Button { Content = "✕", MinWidth = _mobile ? 44 : 0, MinHeight = _mobile ? 44 : 0 };
         deleteButton.Click += (_, _) => DeleteProject(card.Name);
         actions.Children.Add(openButton);
         actions.Children.Add(renameButton);
