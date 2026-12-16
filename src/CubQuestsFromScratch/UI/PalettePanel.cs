@@ -180,6 +180,8 @@ public sealed class PalettePanel : UserControl
         }
     }
 
+    public event Action? Inserted;
+
     public IReadOnlyList<PaletteEntry> Entries => _entries;
 
     public IReadOnlyList<Button> Cards => _cardButtons;
@@ -449,6 +451,7 @@ public sealed class PalettePanel : UserControl
             _context.RightTab = "ins";
             _context.Refresh();
             _context.Notify("Добавлено: " + entry.Ru);
+            Inserted?.Invoke();
             return true;
         }
 
@@ -468,6 +471,7 @@ public sealed class PalettePanel : UserControl
         _context.RightTab = "ins";
         _context.Refresh();
         _context.Notify("Добавлено: " + (entry.Ru.Length > 0 ? entry.Ru : _context.Registry.Find(entry.Tag)?.Ru ?? entry.Tag));
+        Inserted?.Invoke();
         return true;
     }
 

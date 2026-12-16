@@ -1,0 +1,122 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="CubQuestsFromScratch.UI.Shells.DesktopShell"
+             Background="{DynamicResource Bg}">
+  <Grid x:Name="Root">
+    <Panel x:Name="homeLayer">
+      <ContentControl x:Name="homeHost" />
+    </Panel>
+
+    <Grid x:Name="appLayer" IsVisible="False" RowDefinitions="Auto,*">
+      <Border x:Name="top"
+              Grid.Row="0"
+              Background="{DynamicResource Sf}"
+              BorderBrush="{DynamicResource Line}"
+              BorderThickness="0,0,0,1"
+              Padding="10,8">
+        <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="8">
+          <Button x:Name="goHomeBtn" Grid.Column="0" Content="◂ Проекты" />
+          <TextBlock x:Name="projLabel" Grid.Column="1" Text="—" FontWeight="Bold"
+                     VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+          <TextBlock x:Name="saveInd" Grid.Column="2" Text="Сохранено"
+                     Foreground="{DynamicResource Dim}" FontSize="11.5" VerticalAlignment="Center" />
+          <Button x:Name="undoBtn" Grid.Column="4" Content="↩"
+                  ToolTip.Tip="Отменить (Ctrl+Z)" />
+          <Button x:Name="redoBtn" Grid.Column="5" Content="↪"
+                  ToolTip.Tip="Повторить (Ctrl+Y)" />
+          <Button x:Name="probBtn" Grid.Column="6">
+            <StackPanel Orientation="Horizontal" Spacing="5">
+              <TextBlock Text="Проверка" VerticalAlignment="Center" />
+              <TextBlock x:Name="probBadge" Text="0" FontSize="10.5" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <Button x:Name="registryBtn" Grid.Column="7" Content="Реестр XML" />
+          <Button x:Name="exportBtn" Grid.Column="8" Content="⇩ Экспорт" Classes="primary" />
+          <Button x:Name="themeBtn" Grid.Column="9" Content="◐" ToolTip.Tip="Сменить тему" />
+        </Grid>
+      </Border>
+
+      <Grid x:Name="main" Grid.Row="1" ColumnDefinitions="264,*,352">
+        <Border x:Name="tree" Grid.Column="0"
+                Background="{DynamicResource Sf}"
+                BorderBrush="{DynamicResource Line}"
+                BorderThickness="0,0,1,0">
+          <ContentControl x:Name="treeHost" />
+        </Border>
+
+        <Grid x:Name="canvasWrap" Grid.Column="1" RowDefinitions="Auto,*">
+          <Border x:Name="ctools" Grid.Row="0"
+                  Background="{DynamicResource Sf}"
+                  BorderBrush="{DynamicResource Line}"
+                  BorderThickness="0,0,0,1"
+                  Padding="10,8">
+            <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto">
+              <TextBlock x:Name="crumb" Grid.Column="0" VerticalAlignment="Center"
+                         Foreground="{DynamicResource Dim}" FontSize="11.5"
+                         TextTrimming="CharacterEllipsis" Margin="0,0,8,0" />
+              <Button x:Name="questPropsBtn" Grid.Column="1" Content="Квест" Margin="0,0,6,0" />
+              <Button x:Name="addStepBtn" Grid.Column="2" Content="＋ Шаг" Margin="0,0,6,0" />
+              <ComboBox x:Name="tplSelect" Grid.Column="3" Width="150" MinHeight="32"
+                        PlaceholderText="Шаблон…" Margin="0,0,6,0" />
+              <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="4">
+                <Button x:Name="zoomOutBtn" Content="−" />
+                <TextBlock x:Name="zoomLbl" Text="100%" Width="42"
+                           TextAlignment="Center" VerticalAlignment="Center"
+                           Foreground="{DynamicResource Dim}" FontSize="11" />
+                <Button x:Name="zoomInBtn" Content="＋" />
+              </StackPanel>
+            </Grid>
+          </Border>
+
+          <Grid Grid.Row="1" Background="{DynamicResource Canvas}">
+            <ContentControl x:Name="canvasHost" />
+            <Border x:Name="emptyCanvas" IsVisible="False" Padding="24">
+              <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="10" MaxWidth="420">
+                <TextBlock Text="Квест не выбран" FontSize="17" FontWeight="Bold"
+                           HorizontalAlignment="Center" />
+                <TextBlock Text="Выбери квест в дереве проекта или создай новый — холст заполнится блоками."
+                           TextWrapping="Wrap" TextAlignment="Center"
+                           Foreground="{DynamicResource Dim}" />
+                <Button x:Name="emptyNewQuestBtn" Content="＋ Новый квест"
+                        HorizontalAlignment="Center" Classes="primary" />
+              </StackPanel>
+            </Border>
+          </Grid>
+        </Grid>
+
+        <Border x:Name="right" Grid.Column="2"
+                Background="{DynamicResource Sf}"
+                BorderBrush="{DynamicResource Line}"
+                BorderThickness="1,0,0,0">
+          <Grid RowDefinitions="Auto,*">
+            <Border Grid.Row="0" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="6,6">
+              <StackPanel x:Name="rtabs" Orientation="Horizontal" Spacing="4">
+                <Button x:Name="rtabPal" Content="Блоки" />
+                <Button x:Name="rtabIns" Content="Свойства" />
+                <Button x:Name="rtabXml" Content="XML" />
+                <Button x:Name="rtabProb">
+                  <StackPanel Orientation="Horizontal" Spacing="4">
+                    <TextBlock Text="⚠" VerticalAlignment="Center" />
+                    <TextBlock x:Name="probBadge2" Text="0" FontSize="10.5" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+              </StackPanel>
+            </Border>
+            <Grid x:Name="rightBody" Grid.Row="1" />
+          </Grid>
+        </Border>
+      </Grid>
+    </Grid>
+
+    <Panel x:Name="modalRoot" IsVisible="False" ZIndex="50">
+      <Border x:Name="modalScrim" Background="{DynamicResource Scrim}" />
+      <ContentControl x:Name="modalHost" HorizontalAlignment="Center" VerticalAlignment="Center" />
+    </Panel>
+
+    <Border x:Name="toastRoot" ZIndex="60"
+            HorizontalAlignment="Center" VerticalAlignment="Bottom"
+            Margin="0,0,0,18" Background="Transparent">
+      <StackPanel x:Name="toastStack" Spacing="8" HorizontalAlignment="Center" />
+    </Border>
+  </Grid>
+</UserControl>

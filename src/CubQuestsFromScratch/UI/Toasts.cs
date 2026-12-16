@@ -20,6 +20,8 @@ public sealed class ToastService : IToastService
 
     public IReadOnlyList<Control> Visuals => _visuals;
 
+    public event Action? Changed;
+
     public void ShowToast(ToastMessage message)
     {
         var border = new Border
@@ -55,9 +57,11 @@ public sealed class ToastService : IToastService
         var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(4200) };
         timer.Tick += (_, _) =>
         {
-            _visuals.Remove(panel);
+            _visuals.Remove(border);
+            Changed?.Invoke();
         };
         timer.Start();
         _timers.Add(timer);
+        Changed?.Invoke();
     }
 }

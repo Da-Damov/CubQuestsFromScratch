@@ -223,8 +223,16 @@ public sealed class EditorContext
         }
     }
 
-    // UI-состояние (ui из desktop-HTML).
+    // UI-состояние (ui/view из desktop/mobile-HTML).
+    public string View { get; set; } = "home";
+
+    public string MobileTab { get; set; } = "canvas";
+
+    public bool SheetOpen { get; set; }
+
     public string RightTab { get; set; } = "pal";
+
+    public double Zoom { get; set; } = 1;
 
     public string PaletteQuery { get; set; } = "";
 
@@ -262,6 +270,65 @@ public sealed class EditorContext
     }
 
     public void Commit(Action mutate) => Store.Commit(mutate);
+
+    public bool Undo()
+    {
+        if (!Store.Undo())
+        {
+            return false;
+        }
+
+        Selection.Clear();
+        Refresh();
+        Notify("Отменено");
+        return true;
+    }
+
+    public bool Redo()
+    {
+        if (!Store.Redo())
+        {
+            return false;
+        }
+
+        Selection.Clear();
+        Refresh();
+        Notify("Повторено");
+        return true;
+    }
+
+    public void SaveNow()
+    {
+        try
+        {
+            Store.SaveNow();
+        }
+        catch (IOException)
+        {
+        }
+        catch (UnauthorizedAccessException)
+        {
+        }
+    }
+
+    public void ToggleTheme()
+    {
+        Data.Theme = string.Equals(Data.Theme, "light", StringComparison.OrdinalIgnoreCase) ? "dark" : "light";
+        if (Avalonia.Application.Current is { } app)
+        {
+            Themes.SetTheme(app, Data.Theme);
+        }
+
+        Store.RequestSave();
+        Refresh();
+    }
+
+    public void SpreadZoom(int direction)
+    {
+        var next = Math.Round(Zoom + (direction > 0 ? 0.1 : -0.1), 1);
+        Zoom = Math.Clamp(next, 0.7, 1.4);
+        Refresh();
+    }
 
     public void Notify(string message, string? actionLabel = null, Action? action = null)
     {

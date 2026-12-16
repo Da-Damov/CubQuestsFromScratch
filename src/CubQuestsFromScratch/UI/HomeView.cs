@@ -25,14 +25,21 @@ public sealed class HomeView : UserControl
     private readonly ScrollViewer _scroll;
     private readonly StackPanel _body;
     private readonly List<HomeCardInfo> _cards = new();
+    private bool _syncing;
+    private bool _mobile;
 
     public HomeView() : this(new EditorContext())
     {
     }
 
-    public HomeView(EditorContext context)
+    public HomeView(EditorContext context) : this(context, false)
+    {
+    }
+
+    public HomeView(EditorContext context, bool mobile)
     {
         _context = context;
+        _mobile = mobile;
 
         _body = new StackPanel
         {
@@ -43,41 +50,237 @@ public sealed class HomeView : UserControl
         Content = _scroll;
 
         _context.Changed += OnContextChanged;
-        _context.Selection.Changed += OnSelectionChanged;
 
         Rebuild();
     }
+
+    public bool MobileLayout
+    {
+        get => _mobile;
+        set
+        {
+            if (_mobile != value)
+            {
+                _mobile = value;
+                Rebuild();
+            }
+        }
+    }
+
+    public EditorContext Context => _context;
 
     public IReadOnlyList<HomeCardInfo> Cards => _cards;
 
     private void OnContextChanged() => Rebuild();
 
-    private void OnSelectionChanged(object? sender, EventArgs e) => Rebuild();
-
     private void Rebuild()
     {
         _cards.Clear();
-        var projects = ListProjects();
         _body.Children.Clear();
-
-        if (projects.Count == 0)
+        _syncing = true;
+        try
         {
-            _body.Children.Add(new TextBlock { Text = "Ничего не найдено по «" + _context.HomeQuery.Trim() + "»" });
-            _body.Children.Add(new Button { Content = "＋ Новый проект" });
+            BuildHeader();
+            BuildTools();
+            var projects = ListProjects();
+
+            if (projects.Count == 0)
+            {
+                if (!string.IsNullOrWhiteSpace(_context.HomeQuery))
+                {
+                    _body.Children.Add(new TextBlock
+                    {
+                        Text = "Ничего не найдено по «" + _context.HomeQuery.Trim() + "»",
+                        Margin = new Thickness(0, 12, 0, 6),
+                    });
+                }
+
+                return;
+            }
+
+            var grid = new WrapPanel { Orientation = Orientation.Horizontal };
+            foreach (var project in projects)
+            {
+                var card = BuildCard(project);
+                _cards.Add(card);
+                var view = BuildCard(card);
+                view.Margin = new Thickness(0, 0, 10, 10);
+                grid.Children.Add(view);
+            }
+
+            _body.Children.Add(grid);
+        }
+        finally
+        {
+            _syncing = false;
+        }
+    }
+
+    private void BuildHeader()
+    {
+        var header = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 10,
+            Margin = new Thickness(0, 4, 0, 6),
+        };
+        header.Children.Add(new TextBlock
+        {
+            Text = "Проекты",
+            FontSize = 22,
+            FontWeight = FontWeight.Bold,
+        });
+        var count = _context.Data.Projects.Count;
+        header.Children.Add(new TextBlock
+        {
+            Text = count + " " + ProjectTree.Plural(count, "проект", "проекта", "проектов"),
+            FontSize = 12.5,
+            Foreground = Themes.TokenBrush("dim"),
+            VerticalAlignment = VerticalAlignment.Bottom,
+            Margin = new Thickness(0, 0, 0, 3),
+        });
+        _body.Children.Add(header);
+    }
+
+    private void BuildTools()
+    {
+        var tools = new WrapPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Margin = new Thickness(0, 0, 0, 8),
+        };
+
+        var search = new TextBox
+        {
+            Name = "homeQ",
+            PlaceholderText = "Поиск проекта…",
+            Text = _context.HomeQuery,
+            Width = 240,
+            Margin = new Thickness(0, 0, 8, 6),
+        };
+        search.TextChanged += (_, _) =>
+        {
+            if (_syncing)
+            {
+                return;
+            }
+
+            var next = search.Text ?? "";
+            if (string.Equals(next, _context.HomeQuery, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            _context.HomeQuery = next;
+            Rebuild();
+        };
+
+        var sort = new ComboBox
+        {
+            Name = "homeSort",
+            ItemsSource = _mobile
+                ? new[] { "Недавние", "Имя", "Квесты" }
+                : new[] { "Сначала недавние", "По имени", "По числу квестов" },
+            SelectedIndex = _context.HomeSort switch { "name" => 1, "quests" => 2, _ => 0 },
+            MinWidth = 150,
+            Margin = new Thickness(0, 0, 8, 6),
+        };
+        sort.SelectionChanged += (_, _) =>
+        {
+            if (_syncing)
+            {
+                return;
+            }
+
+            var next = sort.SelectedIndex switch { 1 => "name", 2 => "quests", _ => "recent" };
+            if (string.Equals(next, _context.HomeSort, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            _context.HomeSort = next;
+            Rebuild();
+        };
+
+        var registry = new Button
+        {
+            Content = _mobile ? "⚙" : "Реестр XML",
+            Margin = new Thickness(0, 0, 6, 6),
+        };
+        if (_mobile)
+        {
+            ToolTip.SetTip(registry, "Реестр тегов");
+        }
+        registry.Click += (_, _) => RegistryViewer.Show(_context);
+
+        var theme = new Button
+        {
+            Content = "◐",
+            Margin = new Thickness(0, 0, 6, 6),
+        };
+        ToolTip.SetTip(theme, "Сменить тему");
+        theme.Click += (_, _) => _context.ToggleTheme();
+
+        tools.Children.Add(search);
+        tools.Children.Add(sort);
+        tools.Children.Add(registry);
+        tools.Children.Add(theme);
+        tools.Children.Add(MakeNewProjectButton());
+        _body.Children.Add(tools);
+    }
+
+    private Button MakeNewProjectButton()
+    {
+        var button = new Button
+        {
+            Content = _mobile ? "＋ Новый" : "＋ Новый проект",
+            Margin = new Thickness(0, 0, 0, 6),
+        };
+        button.Classes.Add("primary");
+        button.Click += (_, _) => RequestNewProject();
+        return button;
+    }
+
+    public void RequestNewProject()
+    {
+        if (_context.Dialogs is null)
+        {
             return;
         }
 
-        var countText = projects.Count + " " + ProjectTree.Plural(projects.Count, "проект", "проекта", "проектов");
-        _body.Children.Add(new TextBlock { Text = countText });
-
-        foreach (var project in projects)
+        _context.Dialogs.ShowPrompt("Название проекта", "Мой набор квестов", "Создать", v =>
         {
-            var card = BuildCard(project);
-            _cards.Add(card);
-            _body.Children.Add(BuildCard(card));
-        }
+            var name = (v ?? "").Trim();
+            if (name.Length == 0)
+            {
+                return;
+            }
 
-        _body.Children.Add(new Button { Content = "＋ Новый проект" });
+            CreateProject(name);
+        });
+    }
+
+    public Project CreateProject(string name)
+    {
+        var project = new Project
+        {
+            Id = BlockId.New(),
+            Name = name.Trim(),
+            Modified = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+            Tree = new List<ProjectNode>(),
+        };
+        _context.Data.Projects.Add(project);
+        _context.Pid = project.Id;
+        _context.Qid = "";
+        _context.Selection.Clear();
+        _context.Store.ResetHistory();
+        _context.View = "editor";
+        _context.MobileTab = "tree";
+        _context.SheetOpen = false;
+        _context.Store.RequestSave();
+        _context.Refresh();
+        _context.Notify("Проект создан — добавь первый квест");
+        return project;
     }
 
     private List<Project> ListProjects()
@@ -232,6 +435,12 @@ public sealed class HomeView : UserControl
         _context.Pid = project.Id;
         var quest = ProjectTree.AllQuests(project.Tree).FirstOrDefault()?.Quest;
         _context.Qid = quest?.Id ?? "";
+        _context.Selection.Clear();
+        _context.Store.ResetHistory();
+        _context.View = "editor";
+        _context.MobileTab = "canvas";
+        _context.SheetOpen = false;
+        _context.Store.RequestSave();
         _context.Refresh();
     }
 
@@ -254,6 +463,8 @@ public sealed class HomeView : UserControl
             if (!string.IsNullOrEmpty(trimmed) && trimmed != project.Name)
             {
                 project.Name = trimmed;
+                project.Modified = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+                _context.Store.RequestSave();
                 _context.Refresh();
             }
         });
@@ -275,6 +486,7 @@ public sealed class HomeView : UserControl
             Tree = project.Tree.Select(CloneProjectNode).ToList(),
         };
         _context.Data.Projects.Add(copy);
+        _context.Store.RequestSave();
         _context.Refresh();
         _context.Notify("Проект продублирован");
     }
@@ -315,6 +527,7 @@ public sealed class HomeView : UserControl
             _context.Qid = quest?.Id ?? "";
         }
 
+        _context.Store.RequestSave();
         _context.Refresh();
         _context.Notify("Проект удалён", "Отменить", UndoDeleteProject);
     }
@@ -329,6 +542,7 @@ public sealed class HomeView : UserControl
         var list = _context.Data.Projects;
         list.Insert(Math.Min(_context.LastDeletedProjectIndex, list.Count), project);
         _context.LastDeletedProject = null;
+        _context.Store.RequestSave();
         _context.Refresh();
     }
 
@@ -361,11 +575,6 @@ public sealed class HomeView : UserControl
             Text = block.Text ?? "",
             Children = block.Children.Select(CloneBlock).ToList(),
         };
-        foreach (var child in block.Children)
-        {
-            copy.Children.Add(CloneBlock(child));
-        }
-
         return copy;
     }
 

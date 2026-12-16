@@ -211,6 +211,10 @@ public sealed class TreePanel : UserControl
 
     public EditorContext Context => _context;
 
+    public event Action<string>? QuestOpened;
+
+    public event Action<string>? QuestCreated;
+
     public IReadOnlyList<TreeRow> Rows => _rows;
 
     public IReadOnlyList<Button> FooterButtons => _footerButtons;
@@ -284,6 +288,7 @@ public sealed class TreePanel : UserControl
         _context.Qid = id;
         _context.Selection.Clear();
         _context.Refresh();
+        QuestOpened?.Invoke(id);
     }
 
     public bool RenameFolder(string id, string name)
@@ -455,6 +460,7 @@ public sealed class TreePanel : UserControl
         _context.RightTab = "ins";
         _context.Refresh();
         _context.Notify("Квест создан: " + file);
+        QuestCreated?.Invoke(quest.Id);
         return quest;
     }
 

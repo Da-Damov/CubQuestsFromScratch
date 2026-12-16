@@ -27,6 +27,8 @@ public sealed class DialogService : IDialogService
 
     public Control? CurrentDialog => _state?.Dialog;
 
+    public event Action? StateChanged;
+
     public void ShowPrompt(string title, string value, string okLabel, Action<string> onOk)
     {
         var panel = new StackPanel { Spacing = 10 };
@@ -90,7 +92,13 @@ public sealed class DialogService : IDialogService
 
     public void Close()
     {
+        if (_state is null)
+        {
+            return;
+        }
+
         _state = null;
+        StateChanged?.Invoke();
     }
 
     public void SetContent(Control content)
@@ -148,6 +156,7 @@ public sealed class DialogService : IDialogService
         state.Content = panel;
         state.OnClose = onClose;
         _state = state;
+        StateChanged?.Invoke();
     }
 
     private void FocusInput()

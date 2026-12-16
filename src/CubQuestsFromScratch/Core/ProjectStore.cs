@@ -141,6 +141,16 @@ public sealed class ProjectStore : IDisposable
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>Сброс истории undo/redo (открытие/создание проекта).</summary>
+    public void ResetHistory()
+    {
+        lock (_gate)
+        {
+            _undo.Clear();
+            _redo.Clear();
+        }
+    }
+
     public bool Undo() => Shift(_undo, _redo);
 
     public bool Redo() => Shift(_redo, _undo);
