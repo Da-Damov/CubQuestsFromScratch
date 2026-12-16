@@ -6,7 +6,7 @@ using Avalonia.Android;
 namespace CubQuestsFromScratch.Android;
 
 [Activity(
-    Label = "CubQuestsFromScratch.Android",
+    Label = "QuestForge",
     Theme = "@style/MyTheme.NoActionBar",
     Icon = "@drawable/icon",
     MainLauncher = true,

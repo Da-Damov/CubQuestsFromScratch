@@ -122,8 +122,11 @@ autosave debounce 250ms; undo/redo — снапшоты JSON, стек 60.
 - [ ] `reference/fixtures/*.xml` перегенерированы по HTML seed+nodeXML (см. коммит
   «02-core/fixtures»): seed-текст «его», порядок #end, двойной отступ детей у
   текстовых контейнеров, без финального перевода строки.
-- [ ] Android: `data/**` копируется в output как Content, но в APK попадёт только
+- [x] Android: `data/**` копируется в output как Content, но в APK попадёт только
   после настройки упаковки (AndroidAsset) в скилле 06. На ПК DataPaths работает.
+  Решение (скилл 06): csproj Android пакует `data/**` через `AndroidAsset` в
+  `assets/data/**`, `Application.OnCreate` распаковывает в `FilesDir/questforge-data/data`,
+  выставляет `QUESTFORGE_DATA`. Проверено: APK содержит `assets/data/registry.xml` и словари.
 (заполняется агентами по правилам AGENTS.md)
 
 ## 10. Чек-лист паритета (проходится в скилле 07)

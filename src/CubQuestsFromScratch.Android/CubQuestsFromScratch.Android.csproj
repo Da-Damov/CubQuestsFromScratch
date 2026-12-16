@@ -4,7 +4,7 @@
     <TargetFramework>net11.0-android</TargetFramework>
     <SupportedOSPlatformVersion>24</SupportedOSPlatformVersion>
     <Nullable>enable</Nullable>
-    <ApplicationId>com.CompanyName.CubQuestsFromScratch</ApplicationId>
+    <ApplicationId>com.questforge.editor</ApplicationId>
     <ApplicationVersion>1</ApplicationVersion>
     <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
     <AndroidPackageFormat>apk</AndroidPackageFormat>
@@ -13,8 +13,12 @@
 
   <ItemGroup>
     <AndroidResource Include="Icon.png">
-      <Link>Resources\drawable\Icon.png</Link>
+      <Link>Resources\drawable\icon.png</Link>
     </AndroidResource>
+    <!-- Реестр и словари попадают в APK как assets/data/**; Application.cs распаковывает их в FilesDir. -->
+    <AndroidAsset Include="..\..\data\**\*">
+      <Link>data\%(RecursiveDir)%(Filename)%(Extension)</Link>
+    </AndroidAsset>
   </ItemGroup>
 
   <ItemGroup>
